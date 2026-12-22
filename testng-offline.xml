@@ -7,6 +7,7 @@
             <class name="com.turtlemint.life.BiVerifierTest"/>
             <class name="com.turtlemint.life.ComparePdfTest"/>
             <class name="com.turtlemint.life.data.AddonsTest"/>
+            <class name="com.turtlemint.life.data.CaseNameTest"/>
             <class name="com.turtlemint.life.data.FunctionalityColumnTest"/>
             <class name="com.turtlemint.life.core.SameScreenTest"/>
             <class name="com.turtlemint.life.core.LeaveOutStepsTest"/>

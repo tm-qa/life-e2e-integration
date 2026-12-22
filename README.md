@@ -28,6 +28,8 @@ The first tab, **Column guide**, lists every column: which cases need it, what t
   fields the site asks; the rest are ignored. An empty column keeps what the site has filled in.
 - The `Dropdowns` sheet lists every field with all its values, per category. `Policy Term` must not be shorter than `PayTerm`:
   the site removes the shorter ones from its list. With `Single premium`, use `PayTerm` = 1 year for a pension.
+- `Name` empty (the usual): the customer is named after the case, `TC_07` = "Test Seven" (in words: name fields take letters
+  only), so each lead on the Leads list shows its case; a child plan's parent is "Test Two Parent". A name in the cell is used instead.
 - Capitals, spaces and hyphens do not matter: `half yearly`, ` HALF-YEARLY ` and `Half-Yearly` are the same, names too
   (`automation test` = "Automation Test"), and dates may be 15/06/1990, 15/6/1990 or 15-06-1990 (day first).
 - Short forms work both ways (the sheet may have the short or the full form):

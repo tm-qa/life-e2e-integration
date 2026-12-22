@@ -28,6 +28,40 @@ public final class TestCase {
         this.values = new LinkedHashMap<>();
         values.forEach((column, value) -> this.values.put(Text.key(column),
                 Text.squash(List.of("addons", "share", "functionality").contains(Text.key(column)) ? value.strip().replaceAll("\\s*\\R\\s*", " | ") : value)));
+        // Each case's customer is named after it, so every lead shows which case made it: TC_07 -> "Test Seven".
+        if (get("Name").isEmpty()) {
+            this.values.put(Text.key("Name"), caseName(get("TC_No")));
+        }
+        if (get("Proposer_Name").isEmpty() && Text.same(get("ProposerIsInsured"), "No")) {
+            this.values.put(Text.key("Proposer_Name"), caseName(get("TC_No")) + " Parent");
+        }
+    }
+
+    private static final String[] ONES = {"Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+            "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"};
+    private static final String[] TENS = {"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"};
+
+    /** "TC_07" -> "Test Seven", "TC_21" -> "Test Twenty One", "TC_105" -> "Test One Hundred Five": letters only, as name fields want. */
+    static String caseName(String caseId) {
+        String digits = caseId.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return "Test Case";
+        }
+        int number = Integer.parseInt(digits.length() > 6 ? digits.substring(digits.length() - 6) : digits);
+        return "Test " + words(number);
+    }
+
+    private static String words(int n) {
+        if (n < 20) {
+            return ONES[n];
+        }
+        if (n < 100) {
+            return TENS[n / 10] + (n % 10 == 0 ? "" : " " + ONES[n % 10]);
+        }
+        if (n < 1000) {
+            return ONES[n / 100] + " Hundred" + (n % 100 == 0 ? "" : " " + words(n % 100));
+        }
+        return words(n / 1000) + " Thousand" + (n % 1000 == 0 ? "" : " " + words(n % 1000));
     }
 
     public String get(String column) {
