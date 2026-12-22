@@ -1,0 +1,616 @@
+Your
+life insurance plan with
+Hi Automation Test,
+Thank you for choosing
+ICICI Life Insurance
+to secure your loved ones financially. Scan the code to
+watch the product video
+Snapshot of your plan
+Details of the Life Assured (Person covered under the policy)
+Name
+Automation Test
+Age Gender
+Age 36 Male
+You Pay
+You pay premium for      2  9     y  ears
+Dec 2026 Dec 2054 Dec 2055
+You Get
+Sum Assured Coverage term
+ 2   9   years
+Life cover ₹ 1,00,00,000/- from Dec 2026
+to Dec 2055
+Additional Coverage
+Additional Opted/
+Cover Coverage Rider 
+Premium Not Opted
+Critical Illness Cover
+If the Life Assured is diagnosed with any of the
+covered Critical Illness, Rs. 500000/- will be paid. ₹ 3,083/- Opted
+This cover is available from Dec 2026 till Dec 2046
+Accidental disability Cover 
+₹ 0/- Not Opted
+Waiver of Premium Rider benefit 
+₹ 0/- Not Opted
+Detailed break-up of premium amount
+Yearly Total Premium for Total Premium
+ Premium additional cover payable
+Life cover (A) (B) (A+B)
+Premium for
+1st Year ₹ 15,231/- ₹ 3083/- ₹ 18,314/-
+Premium from 
+2nd year onwards ₹ 17,919/- ₹ 3083/- ₹ 21,002/-
+till  2  9   policy year
+Why choose ICICI Life Insurance
+₹ 7.37 Cr ₹ 3.71 Lakh Cr ₹ 3.13 Lakh Cr
+Lives covered as on Benefits paid till Assets under
+March 31, 2026 March 31, 2026 management as on
+March 31, 2026
+99.3 % Tax Saving
+Claim settlement ratio Quick claim settlement may be applicable
+for FY March 31, 2026 process available on premiums paid
+and benefits received
+ICICI Life Insurance Limited (formerly known as ICICI Prudential Life Insurance Co. Ltd.). IRDAI Regn No. 105. CIN:L66010MH2000PLC127837. 
+Registered Address:1089 Appasaheb Marathe Marg, Prabhadevi, Mumbai - 400025. ICICI Life iProtect Smart Plus, UIN: 105N205V10 . For more details 
+on the risk factors, term & conditions please read the policy document. Advt:COMP/DOC/Oct/2026/1510/1207.
+Benefit Illustration of ICICI Life iProtect Smart Plus
+(UIN:105N205V10) - A  Non-Participating Non-Linked
+Life Individual pure risk insurance product
+Name of the Prospect/Policyholder : Mr. Automation Test Name of the Product : ICICI Life iProtect Smart Plus
+Age of the Policyholder at policy : 15-Jun-1990 (36 years) Tag Line : A Non-Participating
+inception   Non-Linked Life Individual
+  Pure Risk Insurance Product
+Gender of the Policyholder : MALE
+Is Proposer an existing employee? : No Unique Identification No. : 105N205V10
+Name of the Life Assured : Mr. Automation Test GST Rate : 0%
+Age of the Life Assured at policy : 15-Jun-1990 (36 years)
+inception
+Gender of the Life Assured : MALE Sales Channel : Broker
+Is Life Assured Smoker / Non- : Non-Smoker
+Smoker?
+Policy Term : 29 years
+Premium Payment Term : 29 years
+Frequency of premium payment : Yearly
+Amount of Instalment Premium for : Rs. 18,314/-
+Year 1*(without taxes)
+Amount of Instalment Premium from : Rs. 21,002/-
+Year 2 onwards*(without taxes):
+*Please refer the section ''Premium Summary'' for a detailed break-up of premium payable 
+ 
+          This benefit illustration is intended to show year-wise premiums payable and benefits under the policy.
+ 
+Policy Details
+Benefit Option Life
+Death benefit payout option Lump Sum
+Sum Assured on Death of Life Assured  Rs. 10,000,000/-
+Premium Summary
+Base Plan ICICI Life Non-Linked Accidental Total & ICICI Life Non-Linked Total
+Health Protect Rider Permanent Disability Waiver of Premium Rider
+(Critical Illness benefit Benefit option
+option)
+Instalment Premium of 1st year  Rs. 15,231/-  Rs. 3,083/-  Rs. 0/-  Rs. 0/-  Rs. 18,314/-
+without GST
+Instalment Premium of 1st year with  Rs. 15,231/-  Rs. 3,083/-  Rs. 0/-  Rs. 0/-  Rs. 18,314/-
+GST
+Instalment Premium of 2nd year  Rs. 17,919/-  Rs. 3,083/-  Rs. 0/-  Rs. 0/-  Rs. 21,002/-
+without GST
+Instalment Premium of 2nd year with Rs. 17,919/-  Rs. 3,083/-  Rs. 0/-  Rs. 0/-  Rs. 21,002/-
+GST
+Please refer to the details of Rider attached with this document for more information on Riders.
+ 
+ 
+Important points to note:
+ 
+i. The above illustration is applicable to a standard life from medical, life style and occupation point of view.
+ii. The Policy Cancellation Value may be different than those illustrated above on account of multiple factors such as
+policy being cancelled before the end of the policy year, non-payment of all the instalment premiums payable in that
+policy year, etc. The policyholder is advised to check the policy cancellation value payable with the company before
+cancelling.
+iii. Tax benefits may be available as per the prevailing Income Tax laws.
+Please refer to your sales brochure and policy document for more details.
+ 
+ 
+ 
+ 
+I __________________________________,(Name) have explained the                    I ______________________________(Name), having received
+premiums, and benefits under the product fully to the                                                  the information with respect to the above, have understood the
+prospect / policyholder.                                                                                                 above statement before entering into the contract.
+ 
+Place:                                                                                                                                
+Date:                           Signature of Agent / Intermediary / Official                      Date:                                         Signature of Prospect / Policyholder
+                                    of the Insurer                                                                                                                                    
+ 
+ICICI LIFE INSURANCE LTD. (formerly known as ICICI Prudential Life Insurance Co. Ltd.)
+1089, Appasaheb Marathe Marg, Prabhadevi, Mumbai - 400025
+Email: lifeline@icicilife.com
+www.icicilife.com
+Rider Details
+Name of the Policyholder : Mr. Automation Test
+Age of the Policyholder at Rider policy : 15-Jun-1990 (36 years)
+inception
+Name of the Life Assured : Mr. Automation Test
+Age of the Life Assured at Rider policy : 15-Jun-1990 (36 years)
+inception
+Gender of the Life Assured : MALE
+ 
+ 
+Rider Details
+Rider Name and Rider Rider Tagline Rider Sum Instalment GST Instalment Frequency Premium Rider
+UIN option/Package Assured Premium without Rate Premium with GST of premium Payment Term/Cover
+GST and Cesses, if and Cesses, if any payment Term age Term
+any
+ICICI Life Non- Critical Illness - 20CI Non-Participating Rs. 500,000/- Rs. 3,083/- 0% Rs. 3,083/- Yearly 20 years 20 years
+Linked Health package Non-Linked Health
+Protect Rider Individual Pure Risk
+(105B049V01) Rider
+ 
+CUSTOMER INFORMATION SHEET/KNOW YOUR 
+POLICY 
+This document provides key information about your policy. You are also advised to go 
+through your policy document. 
+Sl Title Description Policy Clause 
+No Number 
+(Please refer to applicable Policy Clause 
+Number in next column) 
+1 Name of Insurance  ICICI Life iProtect Smart Plus  Policy schedule 
+Product and Unique UIN:  1 05N205V10
+Identification Number 
+(UIN) 
+2 Application number/ Policy schedule 
+Policy Number 
+3 Type of Insurance  A Non-Participating Non-Linked Life Individual Policy schedule 
+Policy Pure Risk Insurance Product 
+4 Basic Policy details Plan Variant: L ife Policy schedule 
+Sum Assured on Death (Insurance Cover 
+Amount) (in 
+₹) : 1  ,00,00,000/-
+Premium Instalment in first policy year (in  
+₹) : 1  5,231/-
+Premium Instalment from second policy 
+year onwards (in ₹): 1  7,919/-
+Payment frequency: Yearly
+You need to pay premiums for: 29  in years   
+Policy Term:  2   9     y ears  
+5 Policy Benefits payable on maturity- Part C -Clause 
+Coverage/benefits Not applicable 1, 2, 5, 6, 7 
+payable Part D clause ,4 
+Benefits payable on death- 
+On death of the Life Assured during the policy 
+term, provided all due premiums have been 
+paid, the death benefit will be payable. Death 
+benefit amount will be as per the plan variant 
+chosen by the policyholder. 
+For more information, refer to Part C, Clause 
+1and 2 of policy document. 
+Benefits Payable on Accidental Death- 
+Under Life Plus plan variant, in the event of the 
+Life Assured’s death due to an Accident, where 
+both Accident and death occurs during the 
+Accidental Death Benefit Term, the Accidental 
+Death Benefit Sum Assured will be payable by 
+Us as a lump sum.  
+For more information, refer to Part C, clause 5 
+of Policy Document. 
+Benefit payable for Terminal Illness:  
+In the event, the Life Assured is diagnosed with 
+a Terminal Illness during the Policy Term, for a 
+premium paying or fully paid In-force policy, an 
+amount equal to the Death Benefit will be 
+payable to the Claimant. Benefit payable on 
+Terminal Illness is not applicable for policies 
+sourced though POS personnel.  
+For more information, refer Part C, clause 6.  
+Policy Cancellation Value- On policy 
+cancellation, Policy Cancellation Value equal to 
+Unexpired risk premium value will be payable 
+according to the premium payment term 
+chosen. 
+For more information related topolicy 
+cancellation, refer to Part D Clause 4 of policy 
+document. 
+Lock-in period for Linked Insurance products-
+Not applicable 
+Survival Benefits excluding that payable on 
+maturity-Not Applicable 
+Options to policyholders for availing benefits, if 
+any, covered under the policy- Life stage 
+protection: Under Regular pay, You can choose 
+to increase the Sum Assured at the key 
+milestones of Life Assured such as marriage 
+child birth/ adoption of child, and  home loan 
+disbursement provided no claim has been 
+admitted for any benefits under the policy and 
+the policy is in force. 
+For more details, refer to Part C, Clause 7 of 
+policy document 
+Other benefits/options payable, specific to the 
+policy, if any- Not Applicable 
+6 Options available (in Not Applicable 
+case of Linked Insurance 
+Products) 
+7 Option available (in  Not Applicable 
+case of Annuity 
+product) 
+8 Riders opted, if any Name of Rider – Rider schedule 
+ICICI Life Non-Linked Health Protect Rider and Policy 
+schedule 
+Rider option Opted -
+Benefit Option: Critical Illness – 20CI package
+9 Exclusions (events There are certain Exclusions applicable for  Part C Clause 4  
+where insurance accidental death cover when offered as Part F, Clause 
+coverage is not additional benefit under Life Plus variant.  11 
+payable), if any For more information, refer to Part C, Clause 4 
+of policy document  
+Suicide 
+If the Life Assured, whether sane or insane, 
+commits suicide within 12 months from the 
+date of commencement of risk of this Policy, 
+We will refund higher of 80% of the total 
+premiums paid, if any till the date of death or 
+Policy Cancellation Value as available on the 
+date of death, provided the policy is in force. 
+For more information, refer to Part F, Clause 
+11 of policy document 
+10 Waiting /lien Period, if There is waiting period for policies sourced Part D, Clause 6 
+any under POS. 
+No waiting period for policies sourced other 
+than POS 
+ For more information, please refer Part D, 
+Clause 6 of policy document.  
+11 Grace Period 15 days-For monthly frequency of premium Part C, Clause 
+payment 15 
+30 days- For other frequencies of premium 
+payment 
+For more information, refer to Part C, Clause 15 
+of policy document 
+12 Free Look Period 30 days Part D -Clause 
+1 
+For more information, refer to Part D, Clause 1 
+of policy document 
+13 Lapse, paid-up and Lapse: If any premium instalment is not paid Part D-Clause 
+revival of the Policy within the grace period, then the Policy shall 5, Clause 8 
+lapse, and the cover will cease. If the Policy is 
+not revived within the revival period, then the 
+Policy Cancellation Value (computed as on 
+date of premium discontinuance), if any, shall 
+become payable on the earliest of the 
+following events: 
+•Event of death or diagnosis of Terminal
+Illness (if applicable), whichever happens
+first, of the Life Assured within revival period
+•End of the revival period, and
+•Date of maturity.
+For more details on Lapse, refer to Part D, 
+Clause 5 of policy document  
+Revival: A Policy which has lapsed for 
+nonpayment of premium within the grace 
+period may be revived subject to underwriting 
+and other conditions:  
+The application for revival should be made 
+within 5 years from the due date of the first 
+unpaid premium and before the Date of 
+Maturity of the Policy. Revival will be based on 
+the prevailing Board approved underwriting 
+policy.  
+For more details on revival, refer to Part D,  
+Clause 8 of policy document  
+14 Policy Loan, if Not applicable 
+applicable 
+15 Claims/Claims Turn around Time – For TAT details for death Part F ,Clause 
+Procedure claim refer to 10 
+https://www.icicilife.com/contact-us/our-
+services-turn-around-times.html 
+For any assistance on Claims, you can call Us 
+on 18002660 (for calls within India) or +91 
+8069385555 (for calls outside India).  You can 
+also register a health or a death claim by 
+sending us an email at 
+claimsupport@icicilife.com  
+The claim form can be downloaded from the 
+following links: 
+Digital Claim Form Link: 
+https://buy.icicilife.com/buy/Claim-
+Intimation.htm?execution=e2s1 
+Physical Claim Form Link: 
+https://www.icicilife.com/insurance-
+library/life-insurance-claims-related-
+faqs.html#linked_content 
+For information on documents required to 
+process claims, please refer to the policy 
+document (Part F, Clause 10) under the section 
+‘Specimen Policy Document’ available on our 
+website 
+at https://www.icicilife.com/services/downloa
+d-centre.html
+16 Policy Servicing Turn around Time – For TAT details for policy Part G ,Clause 1 
+servicing - refer 
+to https://www.icicilife.com/contact-us/our-
+services-turn-around-times.html 
+For any clarification or assistance, You may 
+contact Our advisor or call Our customer 
+service representative (between 10.00 a.m. to 
+7.00 p.m, Monday to Saturday; excluding 
+national holidays) on 18002660 or   visit 
+Our website: www.icicilife.com. 
+Alternatively, You may communicate with Us 
+at any of our branches or the customer service 
+helpline number 18002660 or email 
+at lifeline@icicilife.com. For updated contact 
+details, We request You to regularly check Our 
+website.  
+17 Grievances /Complaints 1. You may write to GRO by visiting the Part G 
+grievance redressal page of our website: 
+https://www.icicilife.com/services/griev 
+ance-redressal.html. Alternatively, you can 
+contact the Grievance redressal officer at 
+our branches or write to us at 
+gro@icicilife.com
+2. https://www.icicilife.com/services/griev 
+ance-redressal.html
+3. Kindly refer the Insurance Ombudsman
+details under part G under the ‘Specimen 
+Policy Document’ available at Download 
+Centre | ICICI life . This is subject to 
+change from time to time
+Additionally, the contact details of 
+Ombudsman can be accessed through 
+https://www.cioins.co.in/Ombudsman  
+Note: In case of any conflict, the terms and conditions mentioned in the policy 
+document shall prevail 
+Declaration by the Policyholder
+I have read the above and confirm having noted the details. 
+Place:   (Signature of the Policyholder) 
+Date 
+ CUSTOMER INFORMATION SHEET/KNOW YOUR POLICY 
+This document provides key information about your policy. You are also advised to go 
+through your policy document. 
+Sl Title Description Policy Clause 
+No Number 
+1 Name of Insurance  ICICI Life Non-Linked Health Protect Rider Rider Schedule 
+Product/Policy  105B049V01
+Benefit option: Critical Illness Benefit Option
+Package : Critical Illness – 20CI
+2 Policy Rider Schedule 
+Number/Application 
+Number 
+3 Type of Insurance Rider Schedule 
+Product/ Policy A Non-Participating Non- Linked Health 
+Individual Pure Risk Rider 
+4 Sum Insured (Basis) Rider Schedule 
+(Along with amount) Sum Assured (in ₹): 5 ,00,000/-
+5 Policy Coverage Under this rider ,in the event life assured is Part C, Clause 1 
+(What the policy diagnosed with any of the covered Critical 
+covers?) Illness during the coverage  term provided the 
+benefit option is inforce, then the company 
+shall pay the sum assured  to the claimant. 
+Thereafter the benefit option shall terminate 
+and all rights, benefits and interests under this 
+benefit option will stand extinguished. 
+For more details, please refer Part C clause 1 
+of Rider document. 
+6  Exclusions Following  exclusions shall apply: Part C, Clause 
+(what the policy i. Any Illness, sickness or disease other than 2,3,4 
+does not cover) those specified as Critical Illnesses under this
+Rider;
+ii.Any Critical Illness caused by any Pre-
+existing Disease (PED) or any complications
+arising therefrom.
+Pre-Existing Disease: Pre-existing Disease
+means any condition, ailment, injury or
+disease:
+a) That is/are diagnosed by a physician not
+more than 36 months prior to the date of
+commencement of the Rider issued by the
+insurer or
+b) For which medical advice or treatment
+was recommended by, or received from, a
+Sl Title Description Policy Clause 
+No Number 
+physician not more than 36 months prior to 
+the date of commencement of the Rider or its 
+reinstatement. 
+iii .Any Critical Illness caused due to 
+treatment for alcoholism, drug or substance 
+abuse or any addictive condition and 
+consequences thereof. 
+iv. Any Critical Illness caused due to narcotics
+used by the Life Assured unless taken as
+prescribed by a  Medical Practitioner,
+v. Any Critical Illness caused due to
+intentional self-injury, suicide or attempted
+suicide
+vi. Any Critical Illness caused by or arising
+from or attributable to a foreign invasion, act
+of foreign enemies, hostilities, warlike
+operations (whether war be declared or not
+or while performing duties in the armed
+forces of any country during war or at peace
+time), civil war, public defense, rebellion,
+revolution, insurrection, military or usurped
+power;
+vii. Any Critical Illness caused by ionizing
+radiation or contamination by radioactivity
+from any nuclear fuel (explosive or hazardous
+form) or from any nuclear waste from the
+combustion of nuclear fuel or caused by
+nuclear, chemical or biological attack.
+viii. Any Critical Illness caused by Congenital
+External Anomalies, inherited disorders or
+any complications or conditions arising
+therefrom including any developmental
+conditions of the Life Assured;
+ix. Any Critical Illness caused by any
+treatment necessitated due to participation
+as a professional in hazardous or adventure
+sport, including but not limited to para
+jumping, rock climbing, mountaineering,
+rafting, motor racing, horse racing or scuba
+diving, hand gliding, sky diving, deep sea
+diving etc.
+x. Any Critical Illness caused by any
+treatment necessitated due to participation
+by the Life Assured in any flying activity,
+except as a bona fide, fare- paying
+passenger of a recognized airline flying on
+regular routes and on a scheduled timetable.
+Sl Title Description Policy Clause 
+No Number 
+xi. Any Critical Illness occurring as a direct or
+indirect result of service in the
+military/paramilitary, naval, air forces or
+police organizations and participation in
+operations requiring the use of arms or
+ammunitions where the participation is
+ordered by such authorities for combating
+terrorists, rebels and the like.
+xii. Any Critical Illness caused by any
+unproven/ experimental treatment, service
+and supplies for or in connection with any
+treatment. Unproven/ experimental
+treatments are treatments, procedures or
+supplies that lack significant medical
+documentation to support their effectiveness.
+xiii.Any Critical Illness based on
+certification/diagnosis/treatment from
+persons not registered as Medical
+Practitioners or from a Medical Practitioner
+who is practicing outside the discipline that
+he/ she is licensed for.
+xiv.Any Critical Illness caused due to any
+treatment, including surgical management, to
+change characteristics of the body to those
+of opposite sex.
+xv.Any Critical Illness caused due to cosmetic
+or plastic surgery or any treatment to change
+the appearance unless for reconstruction
+following an Accident, Burn(s), or Cancer or
+as part of medically necessary treatment to
+remove a direct and immediate health risk to
+the insured. For this to be considered a
+medical necessity, it must be certified by the
+attending Medical Practitioner.
+xvi. Any Critical Illness caused due to surgical
+treatment of obesity that does not fulfil all
+the below conditions:
+a. Surgery to be conducted is upon the advice
+of the Medical Practitioner
+b. The Surgery / Procedure conducted should
+be supported by clinical protocols.
+c. The member has to be 18 years of age or
+older and
+d. Body Mass Index (BMI):
+• greater than or equal to 40 or
+• greater than or equal to 35 in conjunction
+with any of the following severe co-
+Sl Title Description Policy Clause 
+No Number 
+morbidities 
+I. Obesity related cardiomyopathy
+II. Coronary heart disease
+III. Severe Sleep Apnea
+IV. Uncontrolled Type 2 Diabetes
+xvii. Any Critical Illness caused by treatment
+directly arising from or consequent upon any
+Life Assured committing or attempting to
+commit a breach of law.
+xviii. In the event of the death of the Life
+Assured within the stipulated survival period
+as set out in the policy terms and conditions.
+xix. Any Critical Illness caused by sterility and
+infertility. This includes:
+a. Any type of contraception, sterilization
+b. Gestational Surrogacy
+c. Reversal of sterilization
+For more details ,please refer to Part C clause 
+2 ,3,4 of Rider document 
+7 Waiting period 90 days Part C, Clause 3 
+For more details ,please refer to Part C clause 
+3 of Rider document 
+8 Financial limits of Not Applicable 
+coverage 
+9 Claims / Claims Turn around Time – For TAT details for death Part F, Clause 
+Procedure claim refer to 10 
+https://www.icicilife.com/contact-us/our-
+services-turn-around-times.html 
+For any assistance on Claims, you can call Us 
+on 1800-2660 (for calls within India) or +91 
+8069385555 (for calls outside India).  You 
+can also register a health or a death claim by 
+sending us an email a  
+claimsupport@icicilife.com 
+The claim form can be downloaded from the 
+following links: 
+Digital Claim Form Link: 
+Sl Title Description Policy Clause 
+No Number 
+https://buy.icicilife.com/buy/Claim-
+Intimation.htm?execution=e2s1 
+Physical Claim Form Link: 
+https://www.icicilife.com/insurance-library/
+life-insurance-claims-related-
+faqs.html#linked_content 
+For information on documents required to 
+process claims, please refer to the policy 
+document (Part F, Clause 10) under the 
+section ‘Specimen Policy Document’ available 
+on our website at 
+https://www.icicilife.com/services/downlo ad-
+centre.html 
+10 Policy Servicing Turn around Time – For TAT details for policy Part G , Clause 
+servicing - refer to 1 
+https://www.icicilife.com/contact-us/our-
+services-turn-around-times.html 
+For any clarification or assistance, You may 
+contact Our advisor or call Our customer 
+service representative (between 10.00 a.m. to 
+7.00 p.m, Monday to Saturday; excluding 
+national holidays) on 1800-2660  or   visit 
+Our website: www.icicilife.com. 
+Alternatively, You may communicate with Us 
+at any of our branches or the customer 
+service helpline number 1800-2660  or email 
+at lifeline@icicilife.com. For updated contact 
+details, We request You to regularly check 
+Our website. 
+Sl Title Description Policy Clause 
+No Number 
+11 Grievances/Complaints 1. You may write to gro by visiting the Part G 
+grievance redressal page of our website: 
+https://www.icicilife.com/services/grieva 
+nce-redressal.html. Alternatively, you can 
+contact the Grievance redressal officer at 
+our branches or write to us at 
+gro@icicilife.com 
+2. https://www.icicilife.com/services/grieva
+nce-redressal.html
+3. Kindly refer the Insurance Ombudsman
+details under part G under the ‘Specimen
+Policy Document’ available at Download
+Centre | ICICI life . This is subject to
+change from time to time
+Additionally, the contact details of     
+Ombudsman can be accessed through 
+https://www.cioins.co.in/Ombudsman 
+The concerns of senior citizens will be 
+resolved on priority ensuring there is a 
+speedy disposal of the grievances. 
+12 Things to Remember Free Look: 30 days Part D, Clause 1 
+For more information, refer to Part D, Clause 1 
+of policy document 
+13 Insured’s Obligations Please disclose all pre-existing disease/s or 
+condition/s before buying a policy. Non-
+disclosure may affect the claim settlement. 
+Material information includes: 
+Age, Gender, Education, Income, Occupation 
+Nationality & country of residence, Question 
+on criminal charges, Avocation/dangerous 
+hobbies, Address, Details of existing & 
+applied insurance policies with other 
+companies & terms of acceptance , Personal 
+details like habits, Height & weight and 
+Health Questions 
+Note: In case of any conflict, the terms and conditions mentioned in the policy 
+document shall prevail.  
+Declaration by the Policyholder 
+I have read the above and confirm having noted the details. 
+ Place:  (Signature of the Policyholder) 
+ Date 

@@ -1,0 +1,24 @@
+# Copy to config/local.properties (not committed) and fill in. Any value can also be given as -Dname=value.
+
+# Environment: prod (as recorded) | sanity | paradise
+env=prod
+
+# ONE insurer per run (required), code or name: BAJAJLI | ICICIPRULI | MAXLIFELI | HDFCLI | TATAAIALI
+insurer=ICICIPRULI
+# One TC_No only; empty = every row of that insurer with Run = Y
+case=
+
+input=data/life_testcases.xlsx
+headless=false
+# Debugging: pause in ms after each browser action, e.g. 500
+slowMo=0
+
+LIFE_USERNAME=
+LIFE_OTP=
+
+# Seconds
+quoteTimeout=90
+biTimeout=60
+
+# How often to open the BI before failing; failed tries are listed in results.xlsx
+biTries=3

@@ -1,0 +1,15 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Self-tests of the code with saved sample BIs, no browser: mvn test -Dsuite=testng-offline -->
+<suite name="Self-tests (offline)">
+    <test name="Sheet values and BI verifier">
+        <classes>
+            <class name="com.turtlemint.life.SheetValuesTest"/>
+            <class name="com.turtlemint.life.BiVerifierTest"/>
+            <class name="com.turtlemint.life.ComparePdfTest"/>
+            <class name="com.turtlemint.life.data.AddonsTest"/>
+            <class name="com.turtlemint.life.data.FunctionalityColumnTest"/>
+            <class name="com.turtlemint.life.core.SameScreenTest"/>
+            <class name="com.turtlemint.life.core.LeaveOutStepsTest"/>
+        </classes>
+    </test>
+</suite>

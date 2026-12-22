@@ -1,0 +1,6 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Life quotes and BI">
+    <test name="Sheet cases">
+        <classes><class name="com.turtlemint.life.LifeBiTest"/></classes>
+    </test>
+</suite>
