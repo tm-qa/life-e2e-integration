@@ -36,6 +36,16 @@ export function pickChoice(choices: string[], wanted: string): string | undefine
   return undefined;
 }
 
+/** pickChoice, or an error that names the field and lists what the site offers (a long list shortened). */
+export function choose(label: string, choices: string[], wanted: string): string {
+  const choice = pickChoice(choices, wanted);
+  if (choice === undefined) {
+    const offered = choices.length > 12 ? `${choices[0]} ... ${choices[choices.length - 1]}` : choices.join(', ');
+    throw new Error(`${label} has no '${wanted}'. Choices: [${offered}]`);
+  }
+  return choice;
+}
+
 export interface Range {
   lo: number;
   hi: number;

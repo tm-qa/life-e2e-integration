@@ -5,6 +5,7 @@ import { appears, isTimeout, waitUntil } from '../core/waits';
 import type { Quote, Rider } from '../data/quote';
 import type { Addon } from '../data/testcase';
 import type { ResultsPage } from './results';
+import { log } from '../core/log';
 
 export const TITLE = "./div[1]//p[contains(@class,'ResultCard-module__title')]";
 export const SUBTITLE = "./div[1]//p[contains(@class,'ResultCard-module__subtitle')]";
@@ -158,7 +159,7 @@ export class PlanCard {
     try {
       await waitUntil(async () => Math.abs((await this.premium()) - expected) <= 1, 10_000);
     } catch {
-      console.log(`Final premium is ₹${await this.premium()}, with the rider ₹${expected} was expected`);
+      log(`Final premium is ₹${await this.premium()}, with the rider ₹${expected} was expected`);
     }
   }
 
@@ -289,6 +290,6 @@ export class PlanCard {
 function slow(addon: Addon, part: string, started: number): void {
   const seconds = Math.floor((Date.now() - started) / 1000);
   if (seconds >= 20) {
-    console.log(`${addon.name}: ${part} after ${seconds}s`);
+    log(`${addon.name}: ${part} after ${seconds}s`);
   }
 }

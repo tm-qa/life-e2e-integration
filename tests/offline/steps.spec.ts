@@ -42,7 +42,7 @@ class Recorded extends Steps {
 
 /** A step with no picture and nothing else to show is left out of the report; one with checks stays (no browser). */
 test('empty steps are left out', async () => {
-  const steps = new Recorded('T', { url: () => 'about:blank' } as unknown as Page, os.tmpdir());
+  const steps = new Recorded({ url: () => 'about:blank' } as unknown as Page, os.tmpdir());
   await steps.runWithoutPicture('empty', 'test', async () => {});
   await steps.runWithoutPicture('with checks', 'test', () => steps.line('PASS  something', STATUS.PASS));
   await steps.runWithoutPicture('with a file', 'test', () => steps.file('Checks', 'text/plain', Buffer.from('PASS')));

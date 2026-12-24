@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { pickChoice } from '../core/choice';
+import { choose } from '../core/choice';
 import * as text from '../core/text';
 import type { TestCase } from '../data/testcase';
 import type { ResultsPage } from './results';
@@ -75,14 +75,11 @@ export class QuoteFilters {
     }
     await header.click();
     await facet.locator('label').first().waitFor();
-    // Written any way in the sheet: the option is the one pickChoice finds among those the list shows.
+    // Written any way in the sheet: choose() finds the option among those the list shows.
     // An option is a row with a radio label: its text is next to the label or inside it (e.g. Return of Premium), so the
     // whole row is read. textContent: it is there even while the list is still opening.
     const choices = (await facet.locator('//label/parent::div').allTextContents()).map(text.squash).filter((c) => c !== '');
-    const choice = pickChoice(choices, value);
-    if (choice === undefined) {
-      throw new Error(`${label} has no '${value}'. Choices: [${choices.join(', ')}]`);
-    }
+    const choice = choose(label, choices, value);
     const row = facet.locator(`//label/parent::div[normalize-space(.)=${text.xpath(choice)}]/label`);
     if ((await row.count()) === 0) {
       throw new Error(`${label} has no '${value}'. Choices: ${text.squash(await facet.innerText())}`);

@@ -56,7 +56,7 @@ export class LifeJourney {
     private readonly folder: string,
     private readonly result: Record<string, string>,
   ) {
-    this.steps = new Steps(data.id(), page, folder);
+    this.steps = new Steps(page, folder);
   }
 
   async run(): Promise<void> {

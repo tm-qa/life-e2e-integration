@@ -2,14 +2,22 @@ import type { Locator, Page } from '@playwright/test';
 import * as text from '../core/text';
 import { appears, isTimeout, waitUntil } from '../core/waits';
 import type { TestCase } from '../data/testcase';
-import { pickChoice } from '../core/choice';
+import { choose } from '../core/choice';
 import { column } from './profile-fields';
+import { log } from '../core/log';
 
 const LABEL = "//div[contains(@class,'styledLabel')]";
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 async function squashed(locator: Locator): Promise<string[]> {
   return (await locator.allInnerTexts()).map(text.squash);
+}
+
+/** Says which option a value written another way stood for, e.g. "Approx. annual Income: '700000' -> '7 lakhs'". */
+function logIfOther(label: string, value: string, option: string): void {
+  if (!text.same(option, value)) {
+    log(`     ${label}: '${value}' -> '${option}'`);
+  }
 }
 
 /** The profile steps after the category: each step's fields are filled from the sheet by their labels. */
@@ -101,12 +109,9 @@ export class ProfilePage {
   }
 
   private async chooseRadio(field: Locator, label: string, value: string): Promise<void> {
-    const choices = (await field.locator('label').allInnerTexts()).map(text.squash);
-    const choice = pickChoice(choices, value);
-    if (choice === undefined) {
-      throw new Error(`${label} has no '${value}'. Choices: [${choices.join(', ')}]`);
-    }
-    await field.locator(`//label[normalize-space(.)=${text.xpath(choice)}]`).first().click();
+    const option = choose(label, (await field.locator('label').allInnerTexts()).map(text.squash), value);
+    await field.locator(`//label[normalize-space(.)=${text.xpath(option)}]`).first().click();
+    logIfOther(label, value, option);
   }
 
   private async type(field: Locator, label: string, value: string): Promise<void> {
@@ -166,25 +171,17 @@ export class ProfilePage {
 
   /** "10" in the sheet also finds "10 years" or "10 lakhs". */
   private async chooseFromList(list: Locator, label: string, value: string): Promise<void> {
-    // The value may be written any way: the option is the one pickChoice finds among those the list shows.
-    let choice: string | undefined;
-    let choices: string[] = [];
-    // The list can fold itself while the step is still rendering, so open it again if the click misses.
+    let option = value; // the site's own wording, once the list has been read
+    // The list can fold itself while the step is still rendering, so it is opened again if the click misses.
     for (let attempt = 1; ; attempt++) {
       if ((await list.locator('li').count()) === 0) {
         await list.click();
       }
       if (await appears(list.locator('li').first(), 3_000)) {
-        choices = (await list.locator('li').allInnerTexts()).map(text.squash);
-        choice = pickChoice(choices, value);
-        if (choice === undefined && choices.length > 0) {
-          throw new Error(`${label} has no '${value}'. Choices: `
-            + (choices.length > 12 ? `${choices[0]} ... ${choices[choices.length - 1]}` : `[${choices.join(', ')}]`));
-        }
+        option = choose(label, (await list.locator('li').allInnerTexts()).map(text.squash), value);
       }
       try {
-        const wanted = choice ?? value;
-        await list.locator(`//li[normalize-space(.)=${text.xpath(wanted)} or ${text.xpathSame('.', wanted)}]`).first().click({ timeout: 3_000 });
+        await list.locator(`//li[${text.xpathSame('.', option)}]`).first().click({ timeout: 3_000 });
         break;
       } catch (e) {
         if (!isTimeout(e) || attempt === 4) {
@@ -193,12 +190,10 @@ export class ProfilePage {
       }
     }
     await waitUntil(async () => (await list.locator('li').count()) === 0);
-    const chosen = text.squash(await list.innerText());
-    if (!text.same(chosen, choice ?? value)) {
-      throw new Error(`${label} shows '${chosen}' after choosing '${choice ?? value}'`);
+    const shown = text.squash(await list.innerText());
+    if (!text.same(shown, option)) {
+      throw new Error(`${label} shows '${shown}' after choosing '${option}'`);
     }
-    if (choice !== undefined && !text.same(choice, value)) {
-      console.log(`     ${label}: '${value}' -> '${choice}'`);
-    }
+    logIfOther(label, value, option);
   }
 }

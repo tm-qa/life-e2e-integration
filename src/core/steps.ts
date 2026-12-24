@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type { Page } from '@playwright/test';
 import * as allure from 'allure-js-commons';
 import { PNG } from 'pngjs';
+import { log } from './log';
 
 const VIDEOS = "iframe[src*='youtube']";
 /**
@@ -51,10 +52,10 @@ export class Steps {
   /** What the running step has collected for the report; null = no step runs (then it goes straight to the report). */
   private entries: Entry[] | null = null;
 
-  constructor(private readonly caseId: string, private readonly page: Page, private readonly folder: string) {}
+  constructor(private readonly page: Page, private readonly folder: string) {}
 
   log(message: string): void {
-    console.log(`[${this.caseId}] ${message}`);
+    log(message);
   }
 
   async run<T>(name: string, action: () => Promise<T>): Promise<T> {

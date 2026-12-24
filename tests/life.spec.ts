@@ -7,6 +7,7 @@ import { read, rebuildResults } from '../src/data/sheet';
 import type { TestCase } from '../src/data/testcase';
 import { LifeJourney, RESULT_COLUMNS } from '../src/flow/journey';
 import { LOGIN_STATE, newContext, RUN_FOLDER } from '../src/core/browser';
+import { log, startCase } from '../src/core/log';
 
 /**
  * One test per sheet row of the chosen insurers. The steps are in src/flow/journey.ts; this file handles results.
@@ -31,12 +32,13 @@ async function saveResult(result: Record<string, string>): Promise<void> {
   fs.mkdirSync(output, { recursive: true });
   fs.appendFileSync(resultLines, JSON.stringify(result) + '\n'); // one short line: safe with several cases at once
   await rebuildResults(output);
-  console.log(`Results: ${path.resolve(output)}`);
+  log(`Results: ${path.resolve(output)}`);
 }
 
 for (const data of cases) {
   const title = [data.id(), data.get('Insurer'), data.get('PlanName'), data.get('Category')].join(' | ');
   test(title, async ({ browser }) => {
+    startCase(data.id());
     const folder = path.join(output, data.id());
     fs.mkdirSync(folder, { recursive: true });
     const result = newResult(data);

@@ -7,10 +7,14 @@ Points are tested only when the case's `Functionality` column asks for them (Wha
 ## Run
 Needs Node.js 20 or newer and Google Chrome. Once: `npm ci` (Playwright uses the installed Chrome, nothing else is downloaded).
 
-1. Copy `config/local.properties.example` to `config/local.properties` and fill in **one** `insurer`. The test login is built in
-   (`src/config/settings.ts`); `LIFE_USERNAME` / `LIFE_OTP` in that file or the environment replace it.
-2. `npm test` runs that insurer's rows with `Run = Y`. One row: `case=TC_01 npm test`.
-   Another insurer: `insurer="HDFC Life" npm test`. Every setting of `local.properties` can be given this way.
+1. Copy `config/local.properties.example` to `config/local.properties` and fill in `insurer`: one (`HDFC Life`), several
+   (`HDFCLI, BAJAJLI`) or `all`. The test login is built in (`src/config/settings.ts`); `LIFE_USERNAME` / `LIFE_OTP` in that
+   file or the environment replace it.
+2. `npm test` runs the rows of those insurers with `Run = Y`. Some rows only: `case="TC_01, TC_07" npm test`.
+   Every setting of `local.properties` can be given this way. The run logs in once (`tests/login.setup.ts`); every case
+   starts from that session in a fresh browser context.
+   Several cases at the same time: `workers=3 npm test` (each opens its own window; default 1, on Jenkins chosen by the
+   server's processors).
 3. Results are in `output/<date_time>/`: `results.xlsx`, and per case the screenshots, the BI PDF and the Benefit Timeline if offered.
    `npm run report` makes the Allure report (`output/allure-report/index.html`) and opens it. Delete `allure-results/` before a
    run to leave older runs out of it.
@@ -26,11 +30,14 @@ With `env=prod` every case creates a real lead on the live site.
 
 ## Jenkins (Linux)
 - The agent needs **Node.js 20 or newer** (Jenkins NodeJS plugin, or the agent's admin installs it). In the job: `npm ci`.
-- Browser: Google Chrome installed on the agent (default), or Playwright's own Chromium with `browser=chromium`. Once per
-  agent, as a user with sudo: `npx playwright install --with-deps chromium`.
-  On Linux the browser starts with `--no-sandbox --disable-dev-shm-usage --disable-gpu`.
-- Run headless: `headless=true browser=chromium insurer=... npm test`. The test login is built in; `LIFE_USERNAME` and
+- Browser: Google Chrome installed on the agent (default), or Playwright's full Chromium with `browser=chromium` (its new
+  headless mode shows the BI's PDF; the small "headless shell" cannot). The job script tries Chrome first and switches to
+  Chromium when Chrome cannot start (it prints why). Once per agent, as a user with sudo:
+  `npx playwright install --with-deps chromium`. On Linux the browser starts with `--no-sandbox --disable-dev-shm-usage --disable-gpu`.
+- Run headless: `headless=true browser=chromium insurer=all npm test`. The test login is built in; `LIFE_USERNAME` and
   `LIFE_OTP` environment variables (e.g. from Jenkins credentials) replace it.
+- Cases at the same time: on Jenkins (`JENKINS_URL` set) 4 with 8+ processors, 2 with 4-7, else 1; `workers=N` overrides it.
+  The log says "Cases at the same time: 4 (processors: 8, memory: 31 GB)".
 - Allure results go to `allure-results/` in the workspace: point the Allure step there.
 
 ## Sheet
@@ -40,7 +47,12 @@ The first tab, **Column guide**, lists every column: which cases need it, what t
   every top plan with its code and categories.
 - **Blue** (people), **orange** (Term only) and **purple** (the other categories), profile. The category decides which
   fields the site asks; the rest are ignored. An empty column keeps what the site has filled in.
-- The `Dropdowns` sheet lists every field with all its values, per category. `Policy Term` must not be shorter than `PayTerm`:
+- **Every cell is free text** (no pick lists). The `Site options` tab lists every field with all the values the site showed,
+  per category, for reference. A value is matched to the site's option (`src/core/choice.ts`): any spelling; an amount picks
+  the band it falls in (`12 lakhs` → "10 Lac to 15 Lac"); a part of a name picks the one option containing it (`self` →
+  "Self employed"). The console says which option was taken: `Approx. annual Income: '700000' -> '7 lakhs'`. No such
+  option = the case FAILS and its reason lists the site's options.
+- The Column guide's "Also works" column shows, per column, other ways to write the value. `Policy Term` must not be shorter than `PayTerm`:
   the site removes the shorter ones from its list. With `Single premium`, use `PayTerm` = 1 year for a pension.
 - `Name` empty (the usual): the customer is named after the case, `TC_07` = "Test Seven" (in words: name fields take letters
   only), so each lead on the Leads list shows its case; a child plan's parent is "Test Two Parent". A name in the cell is used instead.
@@ -61,8 +73,8 @@ The first tab, **Column guide**, lists every column: which cases need it, what t
   "10 Lac to 15 Lac". The sheet uses `Lakh` everywhere.
 - **Green**, "Customize your policy" on the quotes page: fill only what should change; empty = leave as it is.
 - **Light yellow**, plan card: `PlanOption` chooses a plan
-  hidden under "N more options" / "Show 1 more option". Up to 3 add-ons, each with the choice (`_Option`) and
-  amount (`_Cover`) of its popup.
+  hidden under "N more options" / "Show 1 more option". `Addons`: `name : option : amount` (option and amount only if the
+  add-on has them), several separated by `|` or one per line.
   Fill `PlanOption` for plans with several options: the one the site shows first can change between runs.
 - `ExpectedPremium` is optional; when filled, the card must show it.
 
@@ -161,6 +173,8 @@ Amounts must be the same on the quotes page, in the BI and on View Details. A di
 
 ## When a case fails
 1. `Reason` in `results.xlsx` (and the console) starts with the step, e.g. `Step '11 BI loads on screen': ...`.
+   Every console line starts with its case, `[TC_07] ...`: with several cases at the same time the lines are mixed, so
+   search for `[TC_07]` to read one case.
 2. The case folder has a screenshot per step, and for the failed step also the page's HTML.
 3. `trace.zip` replays the case action by action with network calls: drop it on https://trace.playwright.dev, which
    reads it inside your browser.
@@ -175,7 +189,11 @@ listed in the `BI_FailedTries` column even when the case passes. Set `biTries=1`
 | Change | File (under `src/`) |
 |---|---|
 | Order of steps, checks on the quote card | `flow/journey.ts` |
-| Login, sheet, results.xlsx, trace | `../tests/life.spec.ts` |
+| One case: sheet row, results.xlsx, trace | `../tests/life.spec.ts` |
+| Login once per run; the saved login deleted at the end | `../tests/login.setup.ts`, `../tests/logout.teardown.ts`, `core/browser.ts` |
+| Cases at the same time, browser, settings | `../playwright.config.ts` |
+| Sheet value → the site's option (spellings, amounts, bands) | `core/choice.ts` |
+| Console lines with the case id | `core/log.ts` |
 | Login / profile screens | `pages/login.ts`, `pages/profile.ts` |
 | New field in a profile (label → sheet column) | `pages/profile-fields.ts` |
 | Top Selling Plans, category question | `pages/top-plans.ts` |
