@@ -156,17 +156,21 @@ export function readAll(file: string): TestCase[] {
   return table(file, 'TestCases').map((values) => new TestCase(values)).filter((c) => c.id() !== '');
 }
 
-/** Rows of this insurer: Run = Y, or just the given case (whatever its Run value). */
-export function read(file: string, insurer: Insurer, onlyCase: string): TestCase[] {
-  const selected = readAll(file)
-    .filter((c) => c.insurer() === insurer)
-    .filter((c) => (onlyCase === '' ? c.is('Run', 'Y') || c.is('Run', 'Yes') : c.is('TC_No', onlyCase)));
+/**
+ * Rows of these insurers (one insurer after the other): Run = Y, or just the given cases (whatever their Run value):
+ * onlyCase is one TC_No or several, e.g. "TC_07, TC_10".
+ */
+export function read(file: string, insurers: Insurer[], onlyCase: string): TestCase[] {
+  const all = readAll(file);
+  const wanted = onlyCase.split(/[,;|\s]+/).filter((c) => c !== '');
+  const selected = insurers.flatMap((insurer) => all.filter((c) => c.insurer() === insurer))
+    .filter((c) => (wanted.length === 0 ? c.is('Run', 'Y') || c.is('Run', 'Yes') : wanted.some((w) => c.is('TC_No', w))));
   selected.forEach((c) => {
     c.addons(); // a wrong Addons or Functionality value stops the run before a browser opens
     c.features();
   });
   if (selected.length === 0) {
-    throw new Error(`No rows to run in ${file} for insurer=${insurer}${onlyCase === '' ? ' with Run = Y' : ', case=' + onlyCase}`);
+    throw new Error(`No rows to run in ${file} for insurer=${insurers.join(', ')}${onlyCase === '' ? ' with Run = Y' : ', case=' + onlyCase}`);
   }
   return selected;
 }

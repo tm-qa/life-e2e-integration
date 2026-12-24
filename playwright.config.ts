@@ -6,7 +6,7 @@ import { settings } from './src/config/settings';
  * Two projects: "life" runs the sheet's cases on the site (one at a time, in the installed Chrome), "offline" runs the
  * checks that need no browser (sheet values, BI texts, PDF reading, pictures).
  *
- * Settings come from environment variables or config/local.properties: insurer, case, input, headless, env, slowMo,
+ * Settings come from environment variables or config/local.properties: insurer (one, several or all), case, input, headless, env, slowMo,
  * browser (chrome = installed Google Chrome, chromium = Playwright's own, for servers), quoteTimeout, biTimeout, biTries.
  */
 
@@ -26,6 +26,12 @@ if (os.platform() === 'linux') {
   args.push('--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu');
 }
 
+const use = {
+  channel: browser === 'chromium' ? undefined : browser,
+  headless,
+  launchOptions: { slowMo: settings.number('slowMo', 0), args },
+};
+
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: false,
@@ -35,15 +41,10 @@ export default defineConfig({
   reporter: [['list'], ['allure-playwright', { resultsDir: settings.get('allure.results.directory', 'allure-results'), detail: false }]],
   outputDir: 'test-results',
   projects: [
-    {
-      name: 'life',
-      testMatch: 'life.spec.ts',
-      use: {
-        channel: browser === 'chromium' ? undefined : browser,
-        headless,
-        launchOptions: { slowMo: settings.number('slowMo', 0), args },
-      },
-    },
+    { name: 'login', testMatch: 'login.setup.ts', teardown: 'logout', use },
+    { name: 'logout', testMatch: 'logout.teardown.ts' },
+    // Every case uses the one login of the run.
+    { name: 'life', testMatch: 'life.spec.ts', dependencies: ['login'], use },
     {
       name: 'offline',
       testMatch: 'offline/**/*.spec.ts',

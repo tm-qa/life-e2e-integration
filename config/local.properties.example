@@ -3,9 +3,9 @@
 # Environment: prod (as recorded) | sanity | paradise
 env=prod
 
-# ONE insurer per run (required), code or name: BAJAJLI | ICICIPRULI | MAXLIFELI | HDFCLI | TATAAIALI
+# Insurer(s) (required), code or name: BAJAJLI | ICICIPRULI | MAXLIFELI | HDFCLI | TATAAIALI, several (HDFCLI, BAJAJLI) or all
 insurer=ICICIPRULI
-# One TC_No only; empty = every row of that insurer with Run = Y
+# One TC_No or several (TC_07, TC_10); empty = every row of the insurers with Run = Y
 case=
 
 input=data/life_testcases.xlsx

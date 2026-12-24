@@ -10,6 +10,8 @@ interface TopPlan {
   insurerCode?: string;
 }
 
+const PLAN_LIST_TIMEOUT_MS = 90_000;
+
 /** Life home -> Top Selling Plans -> View Details -> Get Quotes -> "What are you looking for?". */
 export class TopPlansPage {
   private categoryAsked = false;
@@ -22,12 +24,13 @@ export class TopPlansPage {
     const page = this.page;
     await page.goto(lifeHomeUrl);
     const [response] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/product-variants') && r.url().includes('top-plans')),
+      // The plan list can take over 20 s on prod (22 s measured on 24 Dec 2026).
+      page.waitForResponse((r) => r.url().includes('/product-variants') && r.url().includes('top-plans'), { timeout: PLAN_LIST_TIMEOUT_MS }),
       page.locator("//p[contains(@class,'cardTitle')][normalize-space(.)='Top Selling Plans']").click(),
     ]);
     await page.waitForURL('**/seemore**');
     // Asked again instead of reading this response: the browser drops its body when the page changes meanwhile.
-    const plan = find(await (await page.request.get(response.url())).text(), insurer, planName);
+    const plan = find(await (await page.request.get(response.url(), { timeout: PLAN_LIST_TIMEOUT_MS })).text(), insurer, planName);
     this.planCard = page.locator(`//div[contains(@class,'planCard')][.//div[contains(@class,'planName')][normalize-space(.)=${text.xpath(plan.name ?? '')}]]`).first();
     await this.planCard.waitFor();
     await wholePageLoaded(page);

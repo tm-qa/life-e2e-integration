@@ -50,9 +50,24 @@ export class Settings {
     return value;
   }
 
-  /** Exactly one insurer per run, by code or name. */
-  insurer(): Insurer {
-    return Insurer.of(this.required('insurer'));
+  /**
+   * The insurers of this run, by code or name: one ("HDFC Life"), several ("HDFCLI ICICIPRULI" or "HDFC Life, Tata"),
+   * or "all". All of them run after one login.
+   */
+  insurers(): Insurer[] {
+    const value = this.required('insurer');
+    if (value.toLowerCase() === 'all') {
+      return Insurer.values();
+    }
+    let parts = value.split(/[,;|]/).map((p) => p.trim()).filter((p) => p !== '');
+    if (parts.length === 1) {
+      try {
+        Insurer.of(parts[0]); // a name with spaces, e.g. "HDFC Life"
+      } catch {
+        parts = parts[0].split(/\s+/); // codes with spaces between, e.g. "HDFCLI ICICIPRULI"
+      }
+    }
+    return [...new Set(parts.map((p) => Insurer.of(p)))];
   }
 
   private env(): string {
