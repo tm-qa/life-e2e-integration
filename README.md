@@ -7,7 +7,8 @@ Points are tested only when the case's `Functionality` column asks for them (Wha
 ## Run
 Needs Node.js 20 or newer and Google Chrome. Once: `npm ci` (Playwright uses the installed Chrome, nothing else is downloaded).
 
-1. Copy `config/local.properties.example` to `config/local.properties`; fill in the login and **one** `insurer`.
+1. Copy `config/local.properties.example` to `config/local.properties` and fill in **one** `insurer`. The test login is built in
+   (`src/config/settings.ts`); `LIFE_USERNAME` / `LIFE_OTP` in that file or the environment replace it.
 2. `npm test` runs that insurer's rows with `Run = Y`. One row: `case=TC_01 npm test`.
    Another insurer: `insurer="HDFC Life" npm test`. Every setting of `local.properties` can be given this way.
 3. Results are in `output/<date_time>/`: `results.xlsx`, and per case the screenshots, the BI PDF and the Benefit Timeline if offered.
@@ -28,8 +29,8 @@ With `env=prod` every case creates a real lead on the live site.
 - Browser: Google Chrome installed on the agent (default), or Playwright's own Chromium with `browser=chromium`. Once per
   agent, as a user with sudo: `npx playwright install --with-deps chromium`.
   On Linux the browser starts with `--no-sandbox --disable-dev-shm-usage --disable-gpu`.
-- Run headless: `headless=true browser=chromium insurer=... npm test`. Login: `LIFE_USERNAME` and `LIFE_OTP` as environment
-  variables from Jenkins credentials (never in the job text).
+- Run headless: `headless=true browser=chromium insurer=... npm test`. The test login is built in; `LIFE_USERNAME` and
+  `LIFE_OTP` environment variables (e.g. from Jenkins credentials) replace it.
 - Allure results go to `allure-results/` in the workspace: point the Allure step there.
 
 ## Sheet

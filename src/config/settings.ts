@@ -7,6 +7,11 @@ const HOSTS: Record<string, string> = {
   paradise: 'paradise.turtle-feature',
 };
 const FILE = 'config/local.properties';
+/** The test login, used when neither an environment variable nor config/local.properties gives one. */
+const DEFAULTS: Record<string, string> = {
+  LIFE_USERNAME: '6999912345',
+  LIFE_OTP: '1234',
+};
 
 /** "a=b" lines of a .properties file; # and ! start comments. */
 function readProperties(file: string): Record<string, string> {
@@ -32,7 +37,8 @@ export class Settings {
   private readonly file = readProperties(FILE);
 
   get(name: string, fallback = ''): string {
-    const value = (process.env[name] ?? this.file[name] ?? '').trim();
+    // An empty value counts as not given.
+    const value = [process.env[name], this.file[name], DEFAULTS[name]].map((v) => (v ?? '').trim()).find((v) => v !== '') ?? '';
     return value === '' ? fallback : value;
   }
 

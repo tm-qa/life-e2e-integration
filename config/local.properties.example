@@ -13,6 +13,7 @@ headless=false
 # Debugging: pause in ms after each browser action, e.g. 500
 slowMo=0
 
+# Login: leave empty to use the test login built into src/config/settings.ts
 LIFE_USERNAME=
 LIFE_OTP=
 
