@@ -6,7 +6,7 @@ import { settings } from './src/config/settings';
  * Two projects: "life" runs the sheet's cases on the site (one at a time, in the installed Chrome), "offline" runs the
  * checks that need no browser (sheet values, BI texts, PDF reading, pictures).
  *
- * Settings come from environment variables or config/local.properties: insurer (one, several or all), case, input, headless, env, slowMo,
+ * Settings come from environment variables or config/local.properties: insurer (one, several or all), case, workers, input, headless, env, slowMo,
  * browser (chrome = installed Google Chrome, chromium = Playwright's own, for servers), quoteTimeout, biTimeout, biTries.
  */
 
@@ -26,6 +26,14 @@ if (os.platform() === 'linux') {
   args.push('--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu');
 }
 
+/** On Jenkins, without a "workers" setting: 4 cases at once with 8+ processors, 2 with 4-7, else 1. */
+function serverWorkers(): number {
+  const cpus = os.cpus().length;
+  const workers = cpus >= 8 ? 4 : cpus >= 4 ? 2 : 1;
+  console.log(`Cases at the same time: ${workers} (processors: ${cpus}, memory: ${Math.round(os.totalmem() / 2 ** 30)} GB)`);
+  return workers;
+}
+
 const use = {
   // chromium = Playwright's full Chromium (its new headless mode keeps the PDF viewer the BI needs; the small
   // "headless shell" has none).
@@ -36,8 +44,10 @@ const use = {
 
 export default defineConfig({
   testDir: 'tests',
-  fullyParallel: false,
-  workers: 1, // one case at a time: they share one login and one visible browser
+  // Cases at the same time (setting "workers", default 1): they all use the one login of the run. On a visible run each
+  // opens its own window; on Jenkins (headless) 3-4 cut the time by as much.
+  fullyParallel: true,
+  workers: settings.number('workers', process.env.JENKINS_URL ? serverWorkers() : 1),
   retries: 0,
   timeout: 60 * 60_000, // a case with every functionality takes about 15 minutes
   reporter: [['list'], ['allure-playwright', { resultsDir: settings.get('allure.results.directory', 'allure-results'), detail: false }]],

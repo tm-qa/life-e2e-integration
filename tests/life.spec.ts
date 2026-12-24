@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { test, type Page } from '@playwright/test';
 import * as allure from 'allure-js-commons';
 import { settings } from '../src/config/settings';
-import { read, writeResults } from '../src/data/sheet';
+import { read, rebuildResults } from '../src/data/sheet';
 import type { TestCase } from '../src/data/testcase';
 import { LifeJourney, RESULT_COLUMNS } from '../src/flow/journey';
 import { LOGIN_STATE, newContext, RUN_FOLDER } from '../src/core/browser';
@@ -29,9 +29,8 @@ function newResult(data: TestCase): Record<string, string> {
 
 async function saveResult(result: Record<string, string>): Promise<void> {
   fs.mkdirSync(output, { recursive: true });
-  fs.appendFileSync(resultLines, JSON.stringify(result) + '\n');
-  const rows = fs.readFileSync(resultLines, 'utf8').split('\n').filter((line) => line !== '').map((line) => JSON.parse(line));
-  await writeResults(path.join(output, 'results.xlsx'), rows);
+  fs.appendFileSync(resultLines, JSON.stringify(result) + '\n'); // one short line: safe with several cases at once
+  await rebuildResults(output);
   console.log(`Results: ${path.resolve(output)}`);
 }
 

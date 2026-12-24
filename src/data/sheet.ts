@@ -193,3 +193,21 @@ export async function writeResults(file: string, rows: Record<string, string>[])
     throw new Error(`Cannot write ${file} (is it open in Excel?): ${(e as Error).message}`);
   }
 }
+
+/**
+ * results.xlsx from all the cases finished so far (results.jsonl), in TC_No order. Written to a file of its own and then
+ * renamed, so cases that finish at the same time never leave a half-written workbook.
+ */
+export async function rebuildResults(folder: string): Promise<void> {
+  const lines = path.join(folder, 'results.jsonl');
+  if (!fs.existsSync(lines)) {
+    return;
+  }
+  const rows: Record<string, string>[] = fs.readFileSync(lines, 'utf8').split('\n').filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line));
+  rows.sort((a, b) => (a.TC_No ?? '').localeCompare(b.TC_No ?? '', undefined, { numeric: true }));
+  const file = path.join(folder, 'results.xlsx');
+  const temp = `${file}.${process.pid}.tmp`;
+  await writeResults(temp, rows);
+  fs.renameSync(temp, file);
+}
