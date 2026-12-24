@@ -1,23 +1,36 @@
-# Life quotes and BI automation (Java, Playwright, TestNG)
+# Life quotes and BI automation (Playwright, TypeScript)
 
 One test per row of `data/life_testcases.xlsx`: login → Life → Top Selling Plans → the plan → View Details → Get
 Quotes → category → profile → quotes → option and add-ons → download the Benefit Illustration → check it → View Details. Nothing is bought. Share, Compare, Leads and Activity
 Points are tested only when the case's `Functionality` column asks for them (WhatsApp tabs are closed again, nothing is sent).
 
 ## Run
+Needs Node.js 20 or newer and Google Chrome. Once: `npm ci` (Playwright uses the installed Chrome, nothing else is downloaded).
+
 1. Copy `config/local.properties.example` to `config/local.properties`; fill in the login and **one** `insurer`.
-2. `mvn test` runs that insurer's rows with `Run = Y`. One row: `mvn test -Dcase=TC_01`.
-   Another insurer: `mvn test -Dinsurer="HDFC Life"`.
+2. `npm test` runs that insurer's rows with `Run = Y`. One row: `case=TC_01 npm test`.
+   Another insurer: `insurer="HDFC Life" npm test`. Every setting of `local.properties` can be given this way.
 3. Results are in `output/<date_time>/`: `results.xlsx`, and per case the screenshots, the BI PDF and the Benefit Timeline if offered.
-   `mvn allure:serve` opens the Allure report. Use `mvn clean test` to leave older runs out of it.
-4. After changing code, run the self-tests (saved sample BIs, no browser): `mvn test -Dsuite=testng-offline`. They have their
-   own results and never appear in the report of the sheet.
+   `npm run report` makes the Allure report (`output/allure-report/index.html`) and opens it. Delete `allure-results/` before a
+   run to leave older runs out of it.
+4. After changing code, run the self-tests (saved sample BIs, no browser): `npm run test:offline`, and `npm run typecheck`.
+   They never appear in the report of the sheet.
 
 In the report every case has its number, insurer, plan and category. Under "Verify BI" each check is a line: green = same,
 red = different (case fails), yellow = warning, grey = information only. "BI verification NOT DONE" means that the case
-stopped earlier, so nothing in the BI was checked.
+stopped earlier, so nothing in the BI was checked. A step that has nothing to show (no picture, no check) is left out of
+the report; the console keeps it.
 
 With `env=prod` every case creates a real lead on the live site.
+
+## Jenkins (Linux)
+- The agent needs **Node.js 20 or newer** (Jenkins NodeJS plugin, or the agent's admin installs it). In the job: `npm ci`.
+- Browser: Google Chrome installed on the agent (default), or Playwright's own Chromium with `browser=chromium`. Once per
+  agent, as a user with sudo: `npx playwright install --with-deps chromium`.
+  On Linux the browser starts with `--no-sandbox --disable-dev-shm-usage --disable-gpu`.
+- Run headless: `headless=true browser=chromium insurer=... npm test`. Login: `LIFE_USERNAME` and `LIFE_OTP` as environment
+  variables from Jenkins credentials (never in the job text).
+- Allure results go to `allure-results/` in the workspace: point the Allure step there.
 
 ## Sheet
 The first tab, **Column guide**, lists every column: which cases need it, what to write, and examples.
@@ -73,7 +86,7 @@ and also when the BI does not show it:
 
 The premium from year 2 is only reported (INFO): ICICI gives a first-year discount. Plan option is a WARN because insurers word
 it differently, and gender is a WARN when the BI does not print it (HDFC investment plans).
-Labels are in `BiLabels`, rider rows in `BiLabels.RIDERS`. An insurer or rider with another layout fails with "no known label"
+Labels are in `src/bi/labels.ts`, rider rows in `RIDERS` there. An insurer or rider with another layout fails with "no known label"
 or "not found": add it there and put the BI's text in `src/test/resources/bi-samples`.
 Rider rows known so far: ICICI Health Protect, Bajaj Critical Illness, Axis Max Accident Cover, HDFC Income Benefit.
 Tata add-ons are not supported yet.
@@ -104,13 +117,13 @@ The journey is the same for every insurer; only the riders differ. They are set 
 - Empty (or `None`): no riders. The riders seen on the site are in the Products tab, ready to copy.
 - Option is the choice in the rider popup: `Comprehensive`, or `Question=Answer; Question=Answer` when it asks several things.
 - After each rider the run waits for the rider's premium, then for the final premium; both are in the report.
-- A rider whose check says "add its row to BiLabels.RIDERS" is printed in a way not seen before: add its pattern there.
+- A rider whose check says "add its row to RIDERS in labels.ts" is printed in a way not seen before: add its pattern there.
 
 ## Video on View Details
 "Check View Details" also checks the plan's YouTube video (View Details after quotes only): it must have a video id,
 the player must load without a YouTube error, and its picture must not be empty. A page without a video is only noted.
 A visible Chrome leaves videos empty in full-page pictures, so each video is photographed on its own and put in its
-place (`core/Steps.withVideos`).
+place (`withVideos` in `src/core/steps.ts`).
 
 ## Functionality (extra checks)
 Column **Functionality** (last column): empty = only the normal journey. Each value is tested on its own:
@@ -151,29 +164,32 @@ Amounts must be the same on the quotes page, in the BI and on View Details. A di
 3. `trace.zip` replays the case action by action with network calls: drop it on https://trace.playwright.dev, which
    reads it inside your browser.
    It contains the login session, so do not share it outside the team.
-4. To watch or step through: `mvn test -Dcase=TC_01 -DslowMo=500`, or in IntelliJ put a breakpoint in `LifeJourney.run()`
-   and debug `LifeBiTest`.
+4. To watch or step through: `case=TC_01 slowMo=500 npm test`, or `case=TC_01 npx playwright test --project=life --debug`
+   (Playwright Inspector), or in VS Code with the Playwright extension put a breakpoint in `src/flow/journey.ts`.
 
 The BI service sometimes fails and works a moment later, so the BI is tried up to `biTries` times. Failed tries are
 listed in the `BI_FailedTries` column even when the case passes. Set `biTries=1` to fail on the first one.
 
 ## Where to change what
-| Change | File |
+| Change | File (under `src/`) |
 |---|---|
-| Order of steps, checks on the quote card | `flow/LifeJourney` |
-| Login / profile screens | `pages/LoginPage`, `pages/ProfilePage` |
-| New field in a profile (label → sheet column) | `pages/ProfileFields` |
-| Top Selling Plans, category question | `pages/TopPlansPage` |
-| How sheet values are compared with the site | `core/Text` (`same`, `key`) |
-| "Customize your policy" | `pages/QuoteFilters` |
-| Finding a plan, "more options" | `pages/ResultsPage` |
-| Add-ons, premium and terms on a card | `pages/PlanCard` |
-| BI popup and download | `pages/BiDialog` |
-| Share / Copy Link / Download checks, Share Plan page | `pages/ShareButtons` |
-| Functionality column values | `data/TestCase.features()` |
-| Compare page | `pages/ComparePage` |
-| Leads list and Lead Details | `pages/LeadsPage` |
-| Activity Points toggle | `pages/ActivityPoints` |
-| Wording of a field in an insurer's BI | `bi/BiLabels` |
-| New insurer or another spelling of its name | `data/Insurer` |
-| Environments and settings | `config/Settings`, `config/local.properties` |
+| Order of steps, checks on the quote card | `flow/journey.ts` |
+| Login, sheet, results.xlsx, trace | `../tests/life.spec.ts` |
+| Login / profile screens | `pages/login.ts`, `pages/profile.ts` |
+| New field in a profile (label → sheet column) | `pages/profile-fields.ts` |
+| Top Selling Plans, category question | `pages/top-plans.ts` |
+| How sheet values are compared with the site | `core/text.ts` (`same`, `key`) |
+| Pictures, steps in the report | `core/steps.ts` |
+| "Customize your policy" | `pages/quote-filters.ts` |
+| Finding a plan, "more options" | `pages/results.ts` |
+| Add-ons, premium and terms on a card | `pages/plan-card.ts` |
+| BI popup and download | `pages/bi-dialog.ts` |
+| Share / Copy Link / Download checks, Share Plan page | `pages/share.ts` |
+| Functionality column values | `data/testcase.ts` (`features()`) |
+| Compare page | `pages/compare.ts` |
+| Leads list and Lead Details | `pages/leads.ts` |
+| Activity Points toggle | `pages/activity-points.ts` |
+| Wording of a field in an insurer's BI | `bi/labels.ts` |
+| Reading the BI PDF | `bi/pdf-text.ts` |
+| New insurer or another spelling of its name | `data/insurer.ts` |
+| Environments and settings | `config/settings.ts`, `config/local.properties`, `../playwright.config.ts` |

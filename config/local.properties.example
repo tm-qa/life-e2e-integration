@@ -1,4 +1,4 @@
-# Copy to config/local.properties (not committed) and fill in. Any value can also be given as -Dname=value.
+# Copy to config/local.properties (not committed) and fill in. Any value can also be given as an environment variable: case=TC_01 npm test
 
 # Environment: prod (as recorded) | sanity | paradise
 env=prod
@@ -22,3 +22,6 @@ biTimeout=60
 
 # How often to open the BI before failing; failed tries are listed in results.xlsx
 biTries=3
+
+# Browser: chrome (installed Google Chrome) | chromium (Playwright's own, for servers)
+browser=chrome

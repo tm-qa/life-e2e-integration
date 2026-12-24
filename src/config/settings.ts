@@ -1,0 +1,81 @@
+import * as fs from 'node:fs';
+import { Insurer } from '../data/insurer';
+
+const HOSTS: Record<string, string> = {
+  prod: 'turtlemintinsurance',
+  sanity: 'sanity.turtle-feature',
+  paradise: 'paradise.turtle-feature',
+};
+const FILE = 'config/local.properties';
+
+/** "a=b" lines of a .properties file; # and ! start comments. */
+function readProperties(file: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  if (!fs.existsSync(file)) {
+    return values;
+  }
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const text = line.trim();
+    if (text === '' || text.startsWith('#') || text.startsWith('!')) {
+      continue;
+    }
+    const at = text.search(/[=:]/);
+    if (at > 0) {
+      values[text.slice(0, at).trim()] = text.slice(at + 1).trim();
+    }
+  }
+  return values;
+}
+
+/** Run settings: an environment variable (insurer=ICICIPRULI npx playwright test) wins over config/local.properties. */
+export class Settings {
+  private readonly file = readProperties(FILE);
+
+  get(name: string, fallback = ''): string {
+    const value = (process.env[name] ?? this.file[name] ?? '').trim();
+    return value === '' ? fallback : value;
+  }
+
+  required(name: string): string {
+    const value = this.get(name);
+    if (value === '') {
+      throw new Error(`Set '${name}' in ${FILE} (see local.properties.example) or as an environment variable: ${name}=... npx playwright test`);
+    }
+    return value;
+  }
+
+  /** Exactly one insurer per run, by code or name. */
+  insurer(): Insurer {
+    return Insurer.of(this.required('insurer'));
+  }
+
+  private env(): string {
+    const env = this.get('env', 'prod');
+    if (!(env in HOSTS)) {
+      throw new Error(`Unknown env '${env}', use one of ${Object.keys(HOSTS)}`);
+    }
+    return env;
+  }
+
+  loginUrl(): string {
+    return this.env() === 'prod' ? 'https://app.turtlemintpro.com/signup' : `https://app.${HOSTS[this.env()]}.com/signup`;
+  }
+
+  lifeHomeUrl(): string {
+    return `https://pro.${HOSTS[this.env()]}.com/life-insurance/life`;
+  }
+
+  headless(): boolean {
+    return this.get('headless', 'false').toLowerCase() === 'true';
+  }
+
+  number(name: string, fallback: number): number {
+    const value = Number(this.get(name, String(fallback)));
+    if (Number.isNaN(value)) {
+      throw new Error(`'${name}' must be a number`);
+    }
+    return value;
+  }
+}
+
+export const settings = new Settings();

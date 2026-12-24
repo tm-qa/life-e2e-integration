@@ -1,0 +1,116 @@
+import type { Locator, Page } from '@playwright/test';
+import * as text from '../core/text';
+import { isTimeout, waitUntil, wholePageLoaded } from '../core/waits';
+import type { Insurer } from '../data/insurer';
+
+interface TopPlan {
+  name?: string;
+  productName?: string;
+  productId?: string;
+  insurerCode?: string;
+}
+
+/** Life home -> Top Selling Plans -> View Details -> Get Quotes -> "What are you looking for?". */
+export class TopPlansPage {
+  private categoryAsked = false;
+  private planCard!: Locator;
+
+  constructor(private readonly page: Page) {}
+
+  /** Opens Top Selling Plans, finds this insurer's plan and returns its product code, by which the quotes page knows it. */
+  async openTopPlans(lifeHomeUrl: string, insurer: Insurer, planName: string): Promise<string> {
+    const page = this.page;
+    await page.goto(lifeHomeUrl);
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/product-variants') && r.url().includes('top-plans')),
+      page.locator("//p[contains(@class,'cardTitle')][normalize-space(.)='Top Selling Plans']").click(),
+    ]);
+    await page.waitForURL('**/seemore**');
+    // Asked again instead of reading this response: the browser drops its body when the page changes meanwhile.
+    const plan = find(await (await page.request.get(response.url())).text(), insurer, planName);
+    this.planCard = page.locator(`//div[contains(@class,'planCard')][.//div[contains(@class,'planName')][normalize-space(.)=${text.xpath(plan.name ?? '')}]]`).first();
+    await this.planCard.waitFor();
+    await wholePageLoaded(page);
+    return plan.productId ?? '';
+  }
+
+  /** The plan card's Share (it opens WhatsApp straight away). */
+  shareButton(): Locator {
+    return this.planCard.locator("xpath=.//button[contains(normalize-space(.),'Share')]").first();
+  }
+
+  /** View Details of the plan found by openTopPlans. */
+  async openDetails(productCode: string): Promise<void> {
+    await this.planCard.locator("xpath=.//a[normalize-space(.)='View Details']").click();
+    await this.page.waitForURL('**/product-details/' + productCode);
+    await this.page.locator("//*[normalize-space(text())='Get Quotes']").first().waitFor();
+    await wholePageLoaded(this.page);
+  }
+
+  /**
+   * Get Quotes; plans sold under several categories then ask for one, others go straight to their profile.
+   * The category is only chosen here, leaveCategory goes on: in between it can be photographed.
+   */
+  async getQuotes(category: string): Promise<void> {
+    const page = this.page;
+    await page.locator("//*[normalize-space(text())='Get Quotes']").first().click();
+    await page.waitForURL('**/profile/**');
+    await page.locator("[class*='slideHeader']").first().waitFor();
+    await wholePageLoaded(page);
+    this.categoryAsked = page.url().includes('selectCategory'); // remembered: choosing one already changes the address
+    if (!this.categoryAsked) {
+      return;
+    }
+    const options = page.locator("//div[contains(@class,'slideWrapper')]//label/span[normalize-space(.)!='']");
+    await options.first().waitFor();
+    const wanted = page.locator(`//div[contains(@class,'slideWrapper')]//label[span[${text.xpathSame('.', category)}]]`);
+    if (category === '' || (await wanted.count()) === 0) {
+      throw new Error(`Category '${category}' is not offered for this plan. Categories: [${(await options.allInnerTexts()).join(', ')}]`);
+    }
+    await wanted.click();
+  }
+
+  async leaveCategory(): Promise<void> {
+    if (!this.categoryAsked) {
+      return;
+    }
+    // Wait for the next heading and press Next again if needed.
+    const question = this.page.locator("[class*='slideHeader']").first();
+    const asked = await question.innerText();
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await this.page.locator("//button[normalize-space(.)='Next']").click();
+      try {
+        await waitUntil(async () => (await question.count()) > 0 && (await question.innerText()) !== asked, 7_000);
+        return;
+      } catch (e) {
+        if (!isTimeout(e)) {
+          throw e;
+        } // still the same question
+      }
+    }
+    throw new Error(`The site does not go on after '${asked}'`);
+  }
+}
+
+/** The name may be "Sanchay Plus", the card's "HDFC Life Sanchay Plus", or the product code. */
+function find(json: string, insurer: Insurer, planName: string): TopPlan {
+  let plans: TopPlan[];
+  try {
+    plans = (JSON.parse(json) as { data?: TopPlan[] }).data ?? [];
+  } catch (e) {
+    throw new Error(`Top plans list is not readable: ${(e as Error).message}`);
+  }
+  const names: string[] = [];
+  for (const plan of plans) {
+    if (plan.insurerCode !== insurer.name) {
+      continue;
+    }
+    for (const field of [plan.productName, plan.name, plan.productId]) {
+      if (text.same(field ?? '', planName)) {
+        return plan;
+      }
+    }
+    names.push(plan.productName ?? '');
+  }
+  throw new Error(`${insurer} has no plan '${planName}' in Top Selling Plans. Its plans: [${names.join(', ')}]`);
+}

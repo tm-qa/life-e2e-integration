@@ -1,0 +1,25 @@
+{
+  "name": "life-e2e-integration",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turtlemint Life quote end-to-end automation in Playwright TypeScript",
+  "scripts": {
+    "test": "playwright test --project=life",
+    "test:offline": "playwright test --project=offline",
+    "typecheck": "tsc --noEmit",
+    "report": "allure generate allure-results --clean --single-file -o output/allure-report && open output/allure-report/index.html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "@xmldom/xmldom": "^0.9.12",
+    "allure-js-commons": "^3.16.0",
+    "allure-playwright": "^3.16.0",
+    "exceljs": "^4.4.0",
+    "pdfjs-dist": "^5.4.624",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2",
+    "xpath": "^0.1.0"
+  }
+}

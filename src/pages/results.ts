@@ -1,0 +1,215 @@
+import type { Locator, Page } from '@playwright/test';
+import * as text from '../core/text';
+import { appears, waitUntil } from '../core/waits';
+import { PlanCard, SUBTITLE } from './plan-card';
+
+const CARD = "//div[contains(@class,'ResultCard-module__card--')]";
+const TOP_CARD = CARD + "[not(ancestor::div[contains(@class,'ResultCard-module__card--')])]";
+const SUPPORT_NO = "[class*='testLeadModal'] button:has-text('No')";
+const SHOW_MORE = /^Show \d+ more options?$/;
+
+function firstLine(value: string): string {
+  return value.trim().split('\n')[0] ?? '';
+}
+
+/** The quotes page of an order. */
+export class ResultsPage {
+  private readonly quoteTimeoutMs: number;
+
+  private constructor(private readonly page: Page, quoteTimeoutSeconds: number) {
+    this.quoteTimeoutMs = quoteTimeoutSeconds * 1000;
+  }
+
+  static async open(page: Page, quoteTimeoutSeconds: number): Promise<ResultsPage> {
+    // "Do you need support with this lead?" comes back every few seconds and covers the page: always answer No.
+    // The click is sent straight to the button, because the BI popup may lie over it.
+    await page.addLocatorHandler(page.locator(SUPPORT_NO), (button) => button.dispatchEvent('click'), { noWaitAfter: true });
+    return new ResultsPage(page, quoteTimeoutSeconds);
+  }
+
+  /**
+   * Waits for the quotes and opens the tab that has this product: under Pension, for example, Sanchay Plus is not in
+   * the first tab but under Guaranteed. Returns the tab's name, or "" when the first one was right.
+   */
+  async waitForQuotes(productCode: string): Promise<string> {
+    await this.page.locator('text=/\\d+ .*Plans? Found/').waitFor({ timeout: this.quoteTimeoutMs });
+    if ((await this.settles()) && (await this.hasProduct(productCode))) {
+      return '';
+    }
+    for (const tab of ['Pension', 'Guaranteed', 'Participating', 'ULIP']) {
+      const button = this.page.locator(`[role=button][title='${tab}']`);
+      if ((await button.count()) > 0) {
+        await button.click();
+        if ((await this.settles()) && (await this.hasProduct(productCode))) {
+          return tab;
+        }
+      }
+    }
+    const shown = await this.plansShown();
+    throw new Error(`Product ${productCode} has no quote for this input, in any tab. Last tab shows: `
+      + (shown.length === 0 ? 'no plans' : `[${shown.join(', ')}]`));
+  }
+
+  private async hasProduct(productCode: string): Promise<boolean> {
+    return (await this.page.locator(`[id='listItem-${productCode}-viewDetails']`).count()) > 0;
+  }
+
+  /** "Automation Test, 36 Male, Income 15 L" at the top right. */
+  async profileSummary(): Promise<string> {
+    return text.squash(await this.page.getByText(/, \d+ (Male|Female)/).first().innerText());
+  }
+
+  /** Set when the site has no plan for the exact terms and shows the nearest ones instead; else empty. */
+  async notExactMatch(): Promise<string> {
+    return (await this.page.getByText('Exact matches not found').count()) > 0
+      ? 'Site: exact matches not found, showing a plan with another payment or policy term' : '';
+  }
+
+  async showsOnly(productCode: string): Promise<boolean> {
+    return (await this.plansShown()).every((plan) => plan.startsWith(productCode + ' '));
+  }
+
+  orderId(): string {
+    return this.page.url().replace(/.*\/results\/([^/?#]+).*/, '$1');
+  }
+
+  private mainCard(productCode: string): Locator {
+    return this.page.locator(`${TOP_CARD}[.//button[@id=${text.xpath(`listItem-${productCode}-viewDetails`)}]]`).first();
+  }
+
+  /**
+   * The card of this product code (its buttons have ids like listItem-P124-viewDetails), with the wanted option
+   * opened from "N more options" if the card shows another one.
+   */
+  async openPlan(productCode: string, option: string): Promise<PlanCard> {
+    const main = this.mainCard(productCode);
+    if (!(await appears(main, 20_000))) {
+      throw new Error(`Product code ${productCode} is not in the quotes. Shown: [${(await this.plansShown()).join(', ')}]`);
+    }
+    if (option === '' || text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
+      return PlanCard.of(this.page, main, this, productCode);
+    }
+    const opened = main.locator(`xpath=.${CARD}[${SUBTITLE}[${text.xpathSame('.', option)}]]`).first();
+    if ((await opened.count()) === 0) { // not opened yet: its closed row has a "Show"
+      const rows = main.locator("[id*='-options-item-']");
+      const row = main.locator(`//div[contains(@id,'-options-item-')][.//span[${text.xpathSame('.', option)}]]`);
+      const showMore = main.getByText(SHOW_MORE);
+      if ((await row.count()) === 0 && (await showMore.count()) > 0) {
+        await showMore.click();
+      }
+      if (!(await appears(row.first(), 5_000))) {
+        const offered = [...await main.locator("[class*='ResultCard-module__subtitle']").allInnerTexts(),
+          ...(await rows.allInnerTexts()).map(firstLine)];
+        throw new Error(`Product ${productCode} has no option '${option}'. Options: [${offered.join(', ')}]`);
+      }
+      await showButton(row.first()).click();
+    }
+    await opened.waitFor();
+    await this.waitUntilSettled();
+    return PlanCard.of(this.page, opened, this, productCode);
+  }
+
+  /**
+   * A second plan to compare with: another plan's card on the page, else another option of this product (the card
+   * shown when this option was opened from a row, or the first row not yet opened). Null when there is none.
+   */
+  async otherPlan(productCode: string, option: string): Promise<PlanCard | null> {
+    const others = this.page.locator(`${TOP_CARD}[not(.//button[@id=${text.xpath(`listItem-${productCode}-viewDetails`)}])]`);
+    if ((await others.count()) > 0) {
+      return PlanCard.of(this.page, others.first(), this, '');
+    }
+    const main = this.mainCard(productCode);
+    if (option !== '' && !text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
+      return PlanCard.of(this.page, main, this, productCode);
+    }
+    const rows = main.locator("[id*='-options-item-']");
+    const showMore = main.getByText(SHOW_MORE);
+    if ((await rows.count()) === 0 && (await showMore.count()) > 0) {
+      await showMore.click();
+    }
+    if (!(await appears(rows.first(), 3_000))) {
+      return null;
+    }
+    return this.openPlan(productCode, firstLine(await rows.first().innerText()));
+  }
+
+  /** For the picture of all quotes: opens "Show N more options", every option and all add-on lists. Returns what it found. */
+  async openEverything(): Promise<string> {
+    const showMore = this.page.getByText(SHOW_MORE);
+    while ((await showMore.count()) > 0) {
+      await showMore.first().click();
+      await this.page.waitForTimeout(500);
+    }
+    const options: string[] = [];
+    // An opened option replaces its row by a card, so always take the first row that is still closed.
+    const closed = this.page.locator("//div[contains(@id,'-options-item-')][following-sibling::div[1][normalize-space(.)='Show']]");
+    while ((await closed.count()) > 0) {
+      const before = await closed.count();
+      options.push(firstLine(await closed.first().innerText()));
+      await showButton(closed.first()).click();
+      await waitUntil(async () => (await closed.count()) < before);
+    }
+    let addonLists = 0;
+    for (const card of await this.page.locator(CARD).all()) {
+      addonLists += (await (await PlanCard.of(this.page, card, this, '')).showAddons()) ? 1 : 0;
+    }
+    await this.settles();
+    await this.closeSupportPopup();
+    return `more options: [${options.join(', ')}], add-on lists opened: ${addonLists}`;
+  }
+
+  /** So that it does not cover a picture. */
+  async closeSupportPopup(): Promise<void> {
+    const no = this.page.locator(SUPPORT_NO);
+    if ((await no.count()) > 0 && (await no.first().isVisible())) {
+      await no.first().dispatchEvent('click');
+      await no.first().waitFor({ state: 'hidden' });
+    }
+  }
+
+  /** "P124 iProtect Smart Plus" for each card. */
+  private async plansShown(): Promise<string[]> {
+    const shown: string[] = [];
+    for (const button of await this.page.locator("[id^='listItem-'][id$='-viewDetails']").all()) {
+      const id = ((await button.getAttribute('id')) ?? '').replace(/listItem-(.*)-viewDetails/, '$1');
+      const title = await button.locator("xpath=ancestor::div[contains(@class,'ResultCard-module__card--')][1]")
+        .locator("[class*='ResultCard-module__title']").first().innerText();
+      shown.push(`${id} ${text.squash(title)}`);
+    }
+    return shown;
+  }
+
+  async waitUntilSettled(): Promise<void> {
+    if (!(await this.settles())) {
+      throw new Error('The site has no plans for this input');
+    }
+  }
+
+  /** Quotes arrive one by one and reload after each change: waits until the cards stop changing; false = no plans. */
+  private async settles(): Promise<boolean> {
+    const deadline = Date.now() + this.quoteTimeoutMs;
+    let last = '';
+    let same = 0;
+    let noPlans = 0;
+    while (Date.now() < deadline) {
+      await this.page.waitForTimeout(500);
+      const now = (await this.page.locator("[class*='ResultCard-module__card--']").allInnerTexts()).join('|');
+      same = now !== '' && now === last ? same + 1 : 0;
+      last = now;
+      if (same >= 7) { // 3.5 seconds without a change
+        return true;
+      }
+      // Also shown for a moment while quotes are still coming, so only believe it when it stays.
+      noPlans = (await this.page.getByText('There are no plans to match').count()) > 0 ? noPlans + 1 : 0;
+      if (noPlans >= 12) { // 6 seconds
+        return false;
+      }
+    }
+    throw new Error(last === '' ? 'No quotes are shown' : `Quotes kept changing for ${this.quoteTimeoutMs / 1000}s`);
+  }
+}
+
+/** "Show v" is the block right after an option's row; it opens a full card (same title, option as subtitle). */
+function showButton(optionRow: Locator): Locator {
+  return optionRow.locator('xpath=following-sibling::div[1]');
+}
