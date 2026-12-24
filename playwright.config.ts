@@ -27,7 +27,9 @@ if (os.platform() === 'linux') {
 }
 
 const use = {
-  channel: browser === 'chromium' ? undefined : browser,
+  // chromium = Playwright's full Chromium (its new headless mode keeps the PDF viewer the BI needs; the small
+  // "headless shell" has none).
+  channel: browser === 'chromium' ? 'chromium' : browser,
   headless,
   launchOptions: { slowMo: settings.number('slowMo', 0), args },
 };

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { pickChoice } from '../core/choice';
 import * as text from '../core/text';
 import type { TestCase } from '../data/testcase';
 import type { ResultsPage } from './results';
@@ -26,7 +27,7 @@ export class QuoteFilters {
   }
 
   private async coverUpto(age: string): Promise<void> {
-    if (!text.same(age, 'Whole Life Cover')) {
+    if (!/whole/i.test(age)) { // "Whole Life", "whole life cover"
       await this.type('Cover Upto Age', age);
       return;
     }
@@ -73,8 +74,14 @@ export class QuoteFilters {
       return;
     }
     await header.click();
-    const row = facet.locator(`//label/parent::div[span[${text.xpathSame('.', value)}]]/label`);
     await facet.locator('label').first().waitFor();
+    // Written any way in the sheet: the option is the one pickChoice finds among those the list shows.
+    const choices = (await facet.locator('//label/parent::div/span').allInnerTexts()).map(text.squash).filter((c) => c !== '');
+    const choice = pickChoice(choices, value);
+    if (choice === undefined) {
+      throw new Error(`${label} has no '${value}'. Choices: [${choices.join(', ')}]`);
+    }
+    const row = facet.locator(`//label/parent::div[span[normalize-space(.)=${text.xpath(choice)}]]/label`);
     if ((await row.count()) === 0) {
       throw new Error(`${label} has no '${value}'. Choices: ${text.squash(await facet.innerText())}`);
     }
@@ -82,9 +89,9 @@ export class QuoteFilters {
     await this.results.waitUntilSettled();
     // Radio lists fold after a choice and show it in the header; the insurer checkboxes may stay open.
     const open = (await row.count()) > 0;
-    const chosen = open ? await row.locator('input').isChecked() : text.same(await header.innerText(), value);
+    const chosen = open ? await row.locator('input').isChecked() : text.same(await header.innerText(), choice);
     if (!chosen) {
-      throw new Error(`${label} did not change to '${value}', it shows '${text.squash(await header.innerText())}'`);
+      throw new Error(`${label} did not change to '${choice}', it shows '${text.squash(await header.innerText())}'`);
     }
     if (open) {
       await header.click();
