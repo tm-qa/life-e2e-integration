@@ -30,7 +30,9 @@ if (os.platform() === 'linux') {
 function serverWorkers(): number {
   const cpus = os.cpus().length;
   const workers = cpus >= 8 ? 4 : cpus >= 4 ? 2 : 1;
-  console.log(`Cases at the same time: ${workers} (processors: ${cpus}, memory: ${Math.round(os.totalmem() / 2 ** 30)} GB)`);
+  if (process.env.TEST_WORKER_INDEX === undefined) { // once, not again in every worker
+    console.log(`Cases at the same time: ${workers} (processors: ${cpus}, memory: ${Math.round(os.totalmem() / 2 ** 30)} GB)`);
+  }
   return workers;
 }
 

@@ -56,15 +56,27 @@ export class LeadsPage {
     throw new Error(`Order ${orderId} is not among the newest ${seen.length} leads`);
   }
 
-  /** The lead's card on the list: the n-th card, which must show the lead's name. */
+  /**
+   * The lead's card on the list: the one with the lead's name and premium. Expected at its place in the list, but other
+   * leads made meanwhile (e.g. by cases running at the same time) move it, so the cards are looked through if needed.
+   */
   async card(lead: Lead): Promise<Locator> {
-    const card = this.page.locator('.leadCard').nth(lead.position);
-    await card.scrollIntoViewIfNeeded();
-    const shown = text.squash(await card.innerText());
-    const premiumShown = lead.premium === 0 || shown.replace(/,/g, '').includes(String(lead.premium));
-    if (!text.key(shown).includes(text.key(lead.name)) || !premiumShown) {
-      throw new Error(`Lead card ${lead.position + 1} shows '${shown}', not ${lead.name}`);
+    const cards = this.page.locator('.leadCard');
+    const isThisLead = (shown: string) => text.key(shown).includes(text.key(lead.name))
+      && (lead.premium === 0 || shown.replace(/,/g, '').includes(String(lead.premium)));
+    const atPlace = cards.nth(lead.position);
+    const shownAtPlace = (await atPlace.count()) > 0 ? text.squash(await atPlace.innerText()) : '';
+    if (isThisLead(shownAtPlace)) {
+      await atPlace.scrollIntoViewIfNeeded();
+      return atPlace;
     }
+    const all = (await cards.allInnerTexts()).map(text.squash);
+    const index = all.findIndex(isThisLead);
+    if (index < 0) {
+      throw new Error(`No lead card shows ${lead.name} with premium ${lead.premium}; card ${lead.position + 1} shows '${shownAtPlace}'`);
+    }
+    const card = cards.nth(index);
+    await card.scrollIntoViewIfNeeded();
     return card;
   }
 
