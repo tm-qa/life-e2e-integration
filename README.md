@@ -191,7 +191,8 @@ Amounts must be the same on the quotes page, in the BI and on View Details. A di
    "No quote for the sheet's values" and the case fails.
    Every console line starts with its case, `[TC_07] ...`: with several cases at the same time the lines are mixed, so
    search for `[TC_07]` to read one case.
-2. The case folder has a screenshot per step, and for the failed step also the page's HTML.
+2. The case folder has a screenshot per step, and for the failed step also the page's HTML. `error.txt` has the
+   failure with its full stack (where in the code it happened); the console shows only the reason.
 3. `trace.zip` replays the case action by action with network calls: drop it on https://trace.playwright.dev, which
    reads it inside your browser.
    It contains the login session, so do not share it outside the team.

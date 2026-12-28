@@ -137,28 +137,24 @@ export class ResultsPage {
   }
 
   /** For the picture of all quotes: opens "Show N more options", every option and all add-on lists. Returns what it found. */
-  async openEverything(): Promise<string> {
+  async openEverything(): Promise<void> {
     const showMore = this.page.getByText(SHOW_MORE);
     while ((await showMore.count()) > 0) {
       await showMore.first().click();
       await this.page.waitForTimeout(500);
     }
-    const options: string[] = [];
     // An opened option replaces its row by a card, so always take the first row that is still closed.
     const closed = this.page.locator("//div[contains(@id,'-options-item-')][following-sibling::div[1][normalize-space(.)='Show']]");
     while ((await closed.count()) > 0) {
       const before = await closed.count();
-      options.push(firstLine(await closed.first().innerText()));
       await showButton(closed.first()).click();
       await waitUntil(async () => (await closed.count()) < before);
     }
-    let addonLists = 0;
     for (const card of await this.page.locator(CARD).all()) {
-      addonLists += (await (await PlanCard.of(this.page, card, this, '')).showAddons()) ? 1 : 0;
+      await (await PlanCard.of(this.page, card, this, '')).showAddons();
     }
     await this.settles();
     await this.closeSupportPopup();
-    return `more options: [${options.join(', ')}], add-on lists opened: ${addonLists}`;
   }
 
   /** So that it does not cover a picture. */

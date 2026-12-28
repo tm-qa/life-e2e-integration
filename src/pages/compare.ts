@@ -17,19 +17,17 @@ export class ComparePage {
   constructor(private readonly page: Page) {}
 
   /** Ticks Compare on both cards and opens the comparison. Returns the bar's text (the plans chosen). */
-  async compare(mine: PlanCard, other: PlanCard): Promise<string> {
+  async compare(mine: PlanCard, other: PlanCard): Promise<void> {
     await mine.compareBox().check();
     await other.compareBox().check();
     const button = this.page.locator('button:visible').filter({ hasText: 'Compare Plans' }).last();
     await button.waitFor();
     await waitUntil(() => button.isEnabled());
-    const chosen = text.squash(await button.locator('xpath=ancestor::div[.//img][1]').innerText());
     await button.click();
     await this.page.waitForURL('**/compare-plans/**');
     await this.page.getByText('Life Plans Comparison').first().waitFor();
     await this.page.locator("[class*='PlanInfo-module__premiumDetails']").first().waitFor();
     await wholePageLoaded(this.page);
-    return chosen;
   }
 
   /** The case's plan on the comparison: premium, Policy Term, Premium Payment Term, Life Cover and riders. */

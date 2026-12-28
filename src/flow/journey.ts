@@ -106,14 +106,13 @@ export class LifeJourney {
         await steps.line(`INFO  ${note}`, STATUS.INFO);
       }
     });
-    await steps.run('All plans and add-ons', async () => steps.log(await quotes.openEverything()));
+    await steps.run('All plans and add-ons', async () => { await quotes.openEverything(); });
     const plan = await steps.run('Open plan', () => quotes.openPlan(productCode, data.get('PlanOption')));
     const riders = data.addons().map(String).join(', ');
     result.Riders = riders;
     await allure.parameter('Riders', riders === '' ? 'none' : riders);
     const added = await steps.run('Add-ons with premium', async () => {
       const premiums = await plan.selectAddons(data.addons());
-      premiums.forEach((line) => steps.log(line.toString()));
       await quotes.closeSupportPopup();
       return premiums;
     });
@@ -180,7 +179,6 @@ export class LifeJourney {
       await dialog.close();
       await plan.viewDetails();
       const shown = await details.waitUntilLoaded(quote.plan);
-      this.steps.log(`premium box: ${JSON.stringify(Object.fromEntries(shown))}`);
       return shown;
     });
     let difference: Error | null = null;
@@ -195,7 +193,6 @@ export class LifeJourney {
     for (const option of await details.otherOptions()) {
       await this.steps.run(`View Details page - ${option}`, async () => {
         const other = await details.openOption(option);
-        this.steps.log(`premium box: ${JSON.stringify(Object.fromEntries(other))}`);
         for (const [label, value] of other) {
           if (label.startsWith('Total premium')) {
             this.otherOptionPremiums.set(option, text.digits(value));
@@ -212,7 +209,6 @@ export class LifeJourney {
   private async downloadsOnDetails(share: ShareButtons, details: DetailsPage): Promise<void> {
     await this.steps.run('View Details - Downloads and Download BI', async () => {
       const entries = await details.openDownloadsMenu();
-      this.steps.log(`Downloads menu: [${entries.join(', ')}]`);
       for (const entry of entries) {
         await share.downloadOrOpen(`View Details Downloads - ${entry}`, () => details.clickDownloadsEntry(entry));
       }
@@ -237,11 +233,10 @@ export class LifeJourney {
       const mineName = await mine.name();
       const other = await quotes.otherPlan(productCode, mineName.replace(/^.* - /, ''));
       if (other === null) {
-        steps.log(`Compare needs two plans; the quotes show only ${mineName}`);
         await this.report('Compare_Checks', [new Check('Compare', 'two plans', `only ${mineName} is shown`, Result.INFO, 'quotes page')]);
         return false;
       }
-      steps.log(`comparing ${mineName} with ${await other.name()} (bar: ${await comparison.compare(mine, other)})`);
+      await comparison.compare(mine, other);
       return true;
     });
     if (!opened) {
@@ -262,7 +257,6 @@ export class LifeJourney {
       await steps.run('Compare page - Preview ticked features', async () => {
         allFeatures.push(...await comparison.features());
         ticked.push(...await comparison.tickSome(3)); // a few, not all
-        steps.log(`ticked [${ticked.join(', ')}] of ${allFeatures.length} features`);
         await this.failIfFailed(await comparison.preview(ticked));
       });
       await steps.run('Compare page - Recommend', async () => this.failIfFailed(await comparison.recommend(0))); // the case's own plan
@@ -320,7 +314,9 @@ export class LifeJourney {
     const leads = new LeadsPage(this.page, this.settings.loginUrl().replace('/signup', '/dashboard'));
     const lead = await steps.run('Lead - Leads list', async () => {
       const found = await leads.find(this.result.OrderId);
-      steps.log(`lead ${JSON.stringify(found)}` + (leads.failedTries().length === 0 ? '' : `, list tries that failed: [${leads.failedTries().join(', ')}]`));
+      if (leads.failedTries().length > 0) { // the leads service sometimes answers 504: worth knowing when it is slow
+        steps.log(`Leads list tries that failed: [${leads.failedTries().join(', ')}]`);
+      }
       await leads.card(found);
       return found;
     });
@@ -367,7 +363,6 @@ export class LifeJourney {
   private async sharePlanPage(share: ShareButtons, where: string, open: () => Promise<void>, pictures: boolean): Promise<void> {
     const documents = await this.steps.run(`Share - ${where}`, async () => {
       const shown = await share.openSharePlan(open);
-      this.steps.log(`Share Plan page documents: [${shown.join(', ')}]`);
       return shown;
     });
     const broken: Error[] = [];
@@ -397,7 +392,6 @@ export class LifeJourney {
   private async readAndCheck(plan: PlanCard): Promise<Quote> {
     const { data, result } = this;
     const quote = await plan.read();
-    this.steps.log(JSON.stringify(quote));
     result.QuotedPlan = `${quote.plan} - ${quote.option}`;
     result.Premium = String(quote.premium);
     result.PolicyTerm = String(quote.policyTerm);
@@ -444,14 +438,14 @@ export class LifeJourney {
     try {
       await dialog.open(plan.biButton(), this.settings.number('biTries', 3));
       this.result.BI_OnScreen = 'Yes';
+      if (dialog.failedTries().length > 0) { // loaded on a later try: say so (a failure already lists the tries)
+        this.steps.log(`BI loaded after tries that failed: [${dialog.failedTries().join(', ')}]`);
+      }
     } catch (e) {
       this.result.BI_OnScreen = 'No';
       throw e;
     } finally {
-      if (dialog.failedTries().length > 0) {
-        this.steps.log(`BI tries that failed: [${dialog.failedTries().join(', ')}]`);
-        this.result.BI_FailedTries = dialog.failedTries().join('\n');
-      }
+      this.result.BI_FailedTries = dialog.failedTries().join('\n');
     }
   }
 

@@ -159,7 +159,7 @@ export class PlanCard {
     try {
       await waitUntil(async () => Math.abs((await this.premium()) - expected) <= 1, 10_000);
     } catch {
-      log(`Final premium is ₹${await this.premium()}, with the rider ₹${expected} was expected`);
+      // Rider_Checks reports the difference
     }
   }
 

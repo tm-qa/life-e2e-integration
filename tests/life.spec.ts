@@ -32,7 +32,6 @@ async function saveResult(result: Record<string, string>): Promise<void> {
   fs.mkdirSync(output, { recursive: true });
   fs.appendFileSync(resultLines, JSON.stringify(result) + '\n'); // one short line: safe with several cases at once
   await rebuildResults(output);
-  log(`Results: ${path.resolve(output)}`);
 }
 
 for (const data of cases) {
@@ -64,7 +63,12 @@ for (const data of cases) {
         result.BI_Checks = 'NOT DONE';
         await allure.logStep('BI verification NOT DONE: the case stopped before there was a BI to check', allure.Status.SKIPPED);
       }
-      throw e;
+      // The console's summary gets the reason only (case, step, what failed); the full stack, for code problems, is in
+      // the case folder's error.txt (not attached: the console would print it again).
+      fs.writeFileSync(path.join(folder, 'error.txt'), e instanceof Error ? (e.stack ?? e.message) : String(e));
+      const short = new Error(result.Reason);
+      short.stack = `Error: ${result.Reason}`;
+      throw short;
     } finally {
       await context.tracing.stop(trace === undefined ? {} : { path: trace });
       await context.close();
