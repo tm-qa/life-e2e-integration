@@ -109,6 +109,14 @@ Tata add-ons are not supported yet.
 
 ULIP and Term + ULIP plans have not been tried.
 
+## Benefit Timeline
+The BI popup's Benefit Timeline (step "Benefit Timeline", column `Timeline_Checks`). Investment and savings plans must
+show it with a value at every point: its age and year ("Age 10 - 2026") and an amount ("₹ 1.50 L yearly for 10 years").
+"No Benefit timeline data available", no timeline section, or a point without age, year or amount fails the case.
+Term plans have no timeline: a grey INFO line. The picture is saved as `Timeline - ....jpeg` in the case folder.
+The values are read from what the page sends to draw the picture (`createBITimeLine`), so they are exactly what it shows.
+It is checked even when the official BI does not load.
+
 ## Full-page screenshots
 Every step that changes the screen has one; the BI popup steps show the popup as it is on the screen. No picture is repeated:
 - A step that leaves the screen as it was (fewer than 1,000 pixels clearly changed, e.g. "Check quote" after "Add-ons with
@@ -206,6 +214,7 @@ listed in the `BI_FailedTries` column even when the case passes. Set `biTries=1`
 | Finding a plan, "more options" | `pages/results.ts` |
 | Add-ons, premium and terms on a card | `pages/plan-card.ts` |
 | BI popup and download | `pages/bi-dialog.ts` |
+| Benefit Timeline rules | `bi/timeline.ts` |
 | Share / Copy Link / Download checks, Share Plan page | `pages/share.ts` |
 | Functionality column values | `data/testcase.ts` (`features()`) |
 | Compare page | `pages/compare.ts` |

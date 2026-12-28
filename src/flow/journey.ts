@@ -4,6 +4,7 @@ import * as allure from 'allure-js-commons';
 import { Check, lines, Result } from '../bi/check';
 import { verifyDetails } from '../bi/details';
 import { pdfText } from '../bi/pdf-text';
+import { verifyTimeline } from '../bi/timeline';
 import { verifyRiderPremiums } from '../bi/riders';
 import { BiVerifier, type Expected } from '../bi/verifier';
 import type { Settings } from '../config/settings';
@@ -27,7 +28,7 @@ import { TopPlansPage } from '../pages/top-plans';
 /** The columns of results.xlsx, in order. */
 export const RESULT_COLUMNS = ['TC_No', 'Insurer', 'PlanName', 'Category', 'PlanOption', 'Status', 'ProductCode', 'QuotedPlan', 'Premium',
   'PolicyTerm', 'PayTerm', 'OrderId', 'Note', 'Reason', 'Riders', 'Rider_Checks', 'BI_OnScreen', 'BI_Checks', 'Details_Checks',
-  'Compare_Checks', 'Lead_Checks', 'ActivityPoints_Checks', 'Share_Checks', 'BI_FailedTries', 'BI_File', 'Timeline_File', 'Trace'];
+  'Timeline_Checks', 'Compare_Checks', 'Lead_Checks', 'ActivityPoints_Checks', 'Share_Checks', 'BI_FailedTries', 'BI_File', 'Timeline_File', 'Trace'];
 
 /** Runs a part; its error is kept, so a wrong amount or share does not keep the later pages out of the report. */
 async function collect(problems: Error[], part: () => Promise<unknown>): Promise<void> {
@@ -121,9 +122,15 @@ export class LifeJourney {
 
     const dialog = new BiDialog(page, settings.number('biTimeout', 60));
     await collect(problems, async () => {
-      await steps.runOnScreen('BI loads on screen', () => this.openBi(dialog, plan));
-      const pdf = await steps.runOnScreen('Download BI', () => this.downloadBi(dialog));
+      try {
+        await steps.runOnScreen('BI loads on screen', () => this.openBi(dialog, plan));
+      } catch (e) {
+        await collect(problems, () => this.checkTimeline(dialog)); // the timeline is there even when the BI is not
+        throw e;
+      }
+      const pdf = await steps.runOnScreen('Download BI', () => dialog.download(this.folder));
       result.BI_File = pdf;
+      await collect(problems, () => this.checkTimeline(dialog));
       if (features.has(Feature.SHARE_BI)) {
         await collect(problems, () => steps.runOnScreen('Share - BI popup', async () => {
           await share.whatsApp('BI popup', () => dialog.shareButton().click());
@@ -437,7 +444,6 @@ export class LifeJourney {
       this.result.BI_OnScreen = 'Yes';
     } catch (e) {
       this.result.BI_OnScreen = 'No';
-      await this.saveTimeline(dialog); // still useful when the official BI is missing
       throw e;
     } finally {
       if (dialog.failedTries().length > 0) {
@@ -447,19 +453,13 @@ export class LifeJourney {
     }
   }
 
-  private async downloadBi(dialog: BiDialog): Promise<string> {
-    const pdf = await dialog.download(this.folder);
-    await this.saveTimeline(dialog);
-    return pdf;
-  }
-
-  private async saveTimeline(dialog: BiDialog): Promise<void> {
-    try {
-      this.result.Timeline_File = (await dialog.downloadTimeline(this.folder)) ?? '';
-    } catch (e) { // extra document: note the problem, the official BI decides the case
-      this.steps.log(`Benefit Timeline was not downloaded: ${(e as Error).message}`);
-      this.result.Timeline_File = 'download failed';
-    }
+  /** Benefit Timeline of the BI popup: investment and savings plans must show it with values (see bi/timeline.ts). */
+  private async checkTimeline(dialog: BiDialog): Promise<void> {
+    await this.steps.runOnScreen('Benefit Timeline', async () => {
+      const timeline = await dialog.timeline(this.folder);
+      this.result.Timeline_File = timeline.file;
+      await this.report('Timeline_Checks', verifyTimeline(timeline, this.data.isTerm()));
+    });
   }
 
   private async verifyBi(pdf: string, quote: Quote): Promise<void> {
@@ -504,7 +504,7 @@ export class LifeJourney {
     }
     const failed = checks.filter((c) => c.result === Result.FAIL);
     if (failed.length > 0) {
-      const what = column.replace('_Checks', '').replace('Rider', 'Rider premium').replace('Details', 'View Details');
+      const what = column.replace('_Checks', '').replace('Rider', 'Rider premium').replace('Details', 'View Details').replace('Timeline', 'Benefit Timeline');
       throw new Error(`${what} does not match:\n${lines(failed)}`);
     }
   }

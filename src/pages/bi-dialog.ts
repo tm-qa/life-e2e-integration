@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { PNG } from 'pngjs';
+import type { Timeline, TimelinePoint } from '../bi/timeline';
 import { crop, isPrintedPage } from '../core/images';
 import { appears, isTimeout } from '../core/waits';
 
@@ -31,11 +32,15 @@ export class BiDialog {
   }
 
   async close(): Promise<void> {
-    const popup = this.page.locator(".ant-modal-content:has-text('Benefit Illustration')");
-    if ((await popup.count()) > 0 && (await popup.first().isVisible())) {
+    const popup = this.popup();
+    if (await popup.isVisible()) {
       await popup.locator('.ant-modal-close').click();
       await popup.waitFor({ state: 'hidden' });
     }
+  }
+
+  private popup(): Locator {
+    return this.page.locator(".ant-modal-content:has-text('Benefit Illustration')").first();
   }
 
   /** Only after open: the BI is on the screen. */
@@ -82,10 +87,37 @@ export class BiDialog {
     return width > 0 && height > 0 && isPrintedPage(crop(screen, x, y, width, height));
   }
 
-  /** The timeline (a picture), or null when the popup has none ("No Benefit timeline data available"). */
-  async downloadTimeline(folder: string): Promise<string | null> {
-    const button = this.downloadButton('Benefit Timeline');
-    return (await button.count()) === 0 ? null : this.save(button, folder, 'Timeline - ');
+  /**
+   * The Benefit Timeline section. Its picture is drawn from points the page sends to createBITimeLine when the picture is
+   * downloaded: those points are what the picture shows, read here as text (the picture itself cannot be read).
+   */
+  async timeline(folder: string): Promise<Timeline> {
+    const result: Timeline = { state: 'shown', points: [], file: '', problem: '' };
+    if (!(await this.popup().isVisible())) {
+      return { ...result, state: 'popup closed' };
+    }
+    const section = this.section('Benefit Timeline');
+    if ((await section.count()) === 0) {
+      return { ...result, state: 'none' };
+    }
+    await section.evaluate((s) => s.scrollIntoView({ block: 'start' }));
+    if ((await section.getByText(/No Benefit timeline data/i).count()) > 0) {
+      return { ...result, state: 'no data' };
+    }
+    const sent = this.page.waitForRequest((r) => r.url().includes('/createBITimeLine'), { timeout: this.timeoutMs });
+    sent.catch(() => undefined); // awaited below; never left unhandled
+    try {
+      result.file = await this.save(this.downloadButton('Benefit Timeline'), folder, 'Timeline - ');
+    } catch (e) {
+      result.problem = `picture not downloaded: ${(e as Error).message.split('\n')[0]}`;
+    }
+    try {
+      const body = (await sent).postDataJSON() as { biTimeLine?: Partial<TimelinePoint>[] } | null;
+      result.points = (body?.biTimeLine ?? []).map((p) => ({ title: p.title ?? '', ageTime: p.ageTime ?? '', description: p.description ?? '' }));
+    } catch (e) {
+      result.problem ||= `the page sent no timeline points: ${(e as Error).message.split('\n')[0]}`;
+    }
+    return result;
   }
 
   /** The popup's sections each have their own Download button. */
