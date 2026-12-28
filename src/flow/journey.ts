@@ -388,13 +388,28 @@ export class LifeJourney {
     }
   }
 
+  /**
+   * Reads the card, again for up to 10 s while a sheet add-on is not shown ticked: with several cases at once the
+   * card can be re-drawn just after the add-on was ticked, and for a moment shows no ticked add-ons.
+   */
+  private async readTicked(plan: PlanCard): Promise<Quote> {
+    const missing = (quote: Quote) =>
+      this.data.addons().some((addon) => !quote.riders.some((r) => text.same(r.name, addon.name)));
+    let quote = await plan.read();
+    for (let tries = 0; tries < 10 && missing(quote); tries++) {
+      await this.page.waitForTimeout(1000);
+      quote = await plan.read();
+    }
+    return quote;
+  }
+
   /** The card itself must follow the sheet before its BI is worth checking. */
   private async readAndCheck(plan: PlanCard): Promise<Quote> {
     const { data, result } = this;
-    const quote = await plan.read();
+    const quote = await this.readTicked(plan);
     result.QuotedPlan = `${quote.plan} - ${quote.option}`;
     result.Premium = String(quote.premium);
-    result.PolicyTerm = String(quote.policyTerm);
+    result.PolicyTerm = String(this.policyTerm(quote));
     result.PayTerm = String(quote.payTerm);
 
     if (quote.investment) {
@@ -411,7 +426,7 @@ export class LifeJourney {
       expect('Payment term', text.digits(payTerm), quote.payTerm, 0);
     }
     if (quote.investment && data.has('PolicyTerm') && this.policyTerm(quote) > 0 && !result.Note) {
-      expect('Policy term', text.digits(data.get('PolicyTerm')), this.policyTerm(quote), 0);
+      await this.notePolicyTerm(text.digits(data.get('PolicyTerm')), this.policyTerm(quote));
     }
     for (const addon of data.addons()) {
       const rider = quote.riders.find((r) => text.same(r.name, addon.name));
@@ -426,6 +441,20 @@ export class LifeJourney {
       expect('Premium', text.rupees(data.get('ExpectedPremium')), quote.premium, quote.investment ? quote.premiumRounding : 0);
     }
     return quote;
+  }
+
+  /**
+   * The site takes the nearest policy term it offers (19 in the sheet can become 15): not a failure, but shown as an
+   * INFO line and in the Note column. The checks after this one expect the card's term.
+   */
+  private async notePolicyTerm(sheet: number, card: number): Promise<void> {
+    if (sheet === card) {
+      return;
+    }
+    const note = `Policy term ${sheet} in the sheet, the site took ${card} (the nearest it offers)`;
+    this.steps.log(`INFO  ${note}`);
+    await this.steps.line(`INFO  ${note}`, STATUS.INFO);
+    this.result.Note = [this.result.Note, note].filter(Boolean).join('; ');
   }
 
   /** From the card's policy term, or its "Death Cover till age 51"; 0 when it shows neither. */
@@ -463,7 +492,7 @@ export class LifeJourney {
     // The sheet decides; the card only where the sheet leaves a value to the site.
     const payTerm = data.has('PayForYears') ? this.years('PayForYears') : !data.isTerm() && data.has('PayTerm') ? this.years('PayTerm') : quote.payTerm;
     const policyTerm = /^\d/.test(data.get('CoverUptoAge')) ? this.years('CoverUptoAge') - data.age()
-      : !data.isTerm() && data.has('PolicyTerm') ? this.years('PolicyTerm') : this.policyTerm(quote);
+      : !data.isTerm() && data.has('PolicyTerm') && this.policyTerm(quote) === 0 ? this.years('PolicyTerm') : this.policyTerm(quote);
     const names = this.names();
     const expected: Expected = {
       names,

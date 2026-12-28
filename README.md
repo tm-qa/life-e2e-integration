@@ -93,7 +93,7 @@ and also when the BI does not show it:
 | Name (insured, and proposer if another person) | sheet |
 | Age | date of birth in the sheet |
 | Payment frequency | sheet, empty = Yearly |
-| Policy term (PT) | `CoverUptoAge` minus age, or `PolicyTerm`; empty = the card |
+| Policy term (PT) | `CoverUptoAge` minus age, or `PolicyTerm` (the site may take the nearest term it offers: an INFO line and the Note column, not a failure); empty = the card |
 | Premium payment term (PPT) | `PayForYears` or `PayTerm`; empty = the card |
 | Sum assured | Term: `SumAssured` / `Result_SumAssured`. Other plans: `SumAssured` only if filled, else reported as INFO |
 | Premium, first year | the card, or `InvestmentAmount` |
