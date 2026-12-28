@@ -9,20 +9,21 @@ const SHOWN: Timeline = {
     { title: 'Start Investing', ageTime: 'Age 10 - 2026', description: '₹ 150000.0 yearly for 10 years' },
     { title: 'Stop Investing', ageTime: 'Age 19 - 2035', description: 'Total ₹ 1500000 invested.' },
     { title: 'Income Starts', ageTime: 'Age 25 - 2041', description: '₹ 296250.0 / year to take care of your financial needs.' },
+    { title: 'Get Maturity Benefit', ageTime: 'Age 79', description: 'You will get ₹ 3000000 on maturity' }, // TC_04: no year
   ],
 };
 const results = (t: Timeline, isTerm = false) => verifyTimeline(t, isTerm).map((c) => c.result);
 
 test('a timeline with values passes, one line per point', () => {
-  expect(results(SHOWN)).toEqual([Result.PASS, Result.PASS, Result.PASS]);
-  expect(verifyTimeline(SHOWN, false)[0].toString()).toContain("Start Investing: expected age, year and amount, Benefit Timeline has 'Age 10 - 2026'");
+  expect(results(SHOWN)).toEqual([Result.PASS, Result.PASS, Result.PASS, Result.PASS]);
+  expect(verifyTimeline(SHOWN, false)[0].toString()).toContain("Start Investing: expected age and amount, Benefit Timeline has 'Age 10 - 2026'");
 });
 
-test('a point without an amount, age or year fails', () => {
-  const t = { ...SHOWN, points: [{ title: 'Income Starts', ageTime: 'Age 25 -', description: '₹ 0 / year' }] };
+test('a point without an age or amount fails', () => {
+  const t = { ...SHOWN, points: [{ title: 'Income Starts', ageTime: '2041', description: '₹ 0 / year' }] };
   const [check] = verifyTimeline(t, false);
   expect(check.result).toBe(Result.FAIL);
-  expect(check.found).toContain('(no year, amount)');
+  expect(check.found).toContain('(no age, amount)');
 });
 
 test('no data, no section or no points fails; a term plan without one is only noted', () => {
@@ -34,7 +35,7 @@ test('no data, no section or no points fails; a term plan without one is only no
 });
 
 test('the picture must have been downloaded', () => {
-  expect(results({ ...SHOWN, file: '', problem: 'picture not downloaded' })).toEqual([Result.PASS, Result.PASS, Result.PASS, Result.FAIL]);
+  expect(results({ ...SHOWN, file: '', problem: 'picture not downloaded' })).toEqual([Result.PASS, Result.PASS, Result.PASS, Result.PASS, Result.FAIL]);
 });
 
 test('amounts are read from the description', () => {

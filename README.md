@@ -111,8 +111,9 @@ ULIP and Term + ULIP plans have not been tried.
 
 ## Benefit Timeline
 The BI popup's Benefit Timeline (step "Benefit Timeline", column `Timeline_Checks`). Investment and savings plans must
-show it with a value at every point: its age and year ("Age 10 - 2026") and an amount ("₹ 1.50 L yearly for 10 years").
-"No Benefit timeline data available", no timeline section, or a point without age, year or amount fails the case.
+show it with a value at every point: its age ("Age 10 - 2026"; some points have no year, e.g. "Age 79") and an amount
+("₹ 1.50 L yearly for 10 years"). "No Benefit timeline data available", no timeline section, or a point without age or
+amount fails the case.
 Term plans have no timeline: a grey INFO line. The picture is saved as `Timeline - ....jpeg` in the case folder.
 The values are read from what the page sends to draw the picture (`createBITimeLine`), so they are exactly what it shows.
 It is checked even when the official BI does not load.

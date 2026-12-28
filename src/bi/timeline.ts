@@ -21,11 +21,11 @@ export interface Timeline {
 const WHERE = 'Benefit Timeline';
 
 /**
- * Investment and savings plans must show a timeline with a value at every point: an age and year, and an amount.
- * Term plans have none (INFO).
+ * Investment and savings plans must show a timeline with a value at every point: an age and an amount. The year is not
+ * required: the site shows some points with the age only ("Age 79 / Get Maturity Benefit"). Term plans have none (INFO).
  */
 export function verifyTimeline(timeline: Timeline, isTerm: boolean): Check[] {
-  const wanted = 'points with age, year and amount';
+  const wanted = 'points with age and amount';
   switch (timeline.state) {
     case 'popup closed':
       return [new Check('Benefit Timeline', '', 'not checked: the BI popup is not open', Result.INFO, WHERE)];
@@ -47,14 +47,11 @@ export function verifyTimeline(timeline: Timeline, isTerm: boolean): Check[] {
     if (!/age\s*\d+/i.test(point.ageTime)) {
       missing.push('age');
     }
-    if (!/\b(19|20)\d{2}\b/.test(point.ageTime)) {
-      missing.push('year');
-    }
     if (amount(point.description) <= 0) {
       missing.push('amount');
     }
     const found = `'${point.ageTime}', '${point.description}'` + (missing.length > 0 ? ` (no ${missing.join(', ')})` : '');
-    return new Check(point.title || 'Point', 'age, year and amount', found, missing.length > 0 ? Result.FAIL : Result.PASS, WHERE);
+    return new Check(point.title || 'Point', 'age and amount', found, missing.length > 0 ? Result.FAIL : Result.PASS, WHERE);
   });
   if (timeline.file === '') {
     checks.push(new Check('Benefit Timeline picture', 'downloaded', timeline.problem || 'no file', Result.FAIL, WHERE));
