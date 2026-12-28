@@ -1,10 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
+import { notOffered } from '../core/choice';
 import * as text from '../core/text';
 import { appears, waitUntil } from '../core/waits';
 import { PlanCard, SUBTITLE } from './plan-card';
 
 /** Start of the reason when the site gives no quote for the sheet's values: the case fails. */
-const NO_QUOTE = "No quote for the sheet's values";
+export const NO_QUOTE = 'No quote';
 
 const CARD = "//div[contains(@class,'ResultCard-module__card--')]";
 const TOP_CARD = CARD + "[not(ancestor::div[contains(@class,'ResultCard-module__card--')])]";
@@ -49,8 +50,8 @@ export class ResultsPage {
       }
     }
     const shown = await this.plansShown();
-    throw new Error(`${NO_QUOTE}: product ${productCode} is not quoted in any tab (${await this.plansFound()}). Last tab shows: `
-      + (shown.length === 0 ? 'no plans' : `[${shown.join(', ')}]`));
+    throw new Error(`${NO_QUOTE}: the plan (${productCode}) is not quoted in any tab for the sheet's values (${await this.plansFound()}). `
+      + `The last tab shows: ${shown.length === 0 ? 'no plans' : shown.join(', ')}`);
   }
 
   private async hasProduct(productCode: string): Promise<boolean> {
@@ -87,7 +88,8 @@ export class ResultsPage {
   async openPlan(productCode: string, option: string): Promise<PlanCard> {
     const main = this.mainCard(productCode);
     if (!(await appears(main, 20_000))) {
-      throw new Error(`${NO_QUOTE}: product ${productCode} is not in the quotes. Shown: [${(await this.plansShown()).join(', ')}]`);
+      const shown = await this.plansShown();
+      throw new Error(`${NO_QUOTE}: the plan (${productCode}) is not among the quotes. Plans shown: ${shown.length === 0 ? 'none' : shown.join(', ')}`);
     }
     if (option === '' || text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
       return PlanCard.of(this.page, main, this, productCode);
@@ -103,7 +105,7 @@ export class ResultsPage {
       if (!(await appears(row.first(), 5_000))) {
         const offered = [...await main.locator("[class*='ResultCard-module__subtitle']").allInnerTexts(),
           ...(await rows.allInnerTexts()).map(firstLine)];
-        throw new Error(`${NO_QUOTE}: product ${productCode} has no option '${option}'. Options: [${offered.join(', ')}]`);
+        throw new Error(`${NO_QUOTE}: ${notOffered('PlanOption', option, offered)} (plan ${productCode})`);
       }
       await showButton(row.first()).click();
     }
@@ -167,7 +169,7 @@ export class ResultsPage {
   }
 
   /** The quotes page's count, e.g. "0 Investment Plans Found", or "no plans shown". */
-  private async plansFound(): Promise<string> {
+  async plansFound(): Promise<string> {
     const found = this.page.locator('text=/\\d+ .*Plans? Found/').first();
     return (await found.count()) === 0 ? 'no plans shown' : text.squash(await found.innerText());
   }
@@ -186,7 +188,7 @@ export class ResultsPage {
 
   async waitUntilSettled(): Promise<void> {
     if (!(await this.settles())) {
-      throw new Error(`${NO_QUOTE}: ${await this.plansFound()}`);
+      throw new Error(`${NO_QUOTE}: the quotes page shows ${await this.plansFound()}`);
     }
   }
 

@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { choose } from '../core/choice';
+import { choose, notOffered, pickChoice } from '../core/choice';
 import * as text from '../core/text';
 import type { TestCase } from '../data/testcase';
-import type { ResultsPage } from './results';
+import { NO_QUOTE, type ResultsPage } from './results';
 
 /**
  * "Customize your policy" on the left of the quotes page. A filled column whose filter this plan's page does not show is
@@ -107,7 +107,13 @@ export class QuoteFilters {
       }
       return '';
     }))).map(text.squash);
-    const choice = choose(label, names.filter((n) => n !== ''), value);
+    // The sheet's value not offered for this profile (e.g. Lumpsum at 62) is a negative case: no quote for it.
+    // Nothing else is chosen in its place: the filter keeps the site's default.
+    const offered = names.filter((n) => n !== '');
+    const choice = pickChoice(offered, value);
+    if (choice === undefined) {
+      throw new Error(`${NO_QUOTE}: ${notOffered(label, value, offered)} (the quotes page shows ${await this.results.plansFound()})`);
+    }
     const row = rows.nth(names.indexOf(choice)).locator('label');
     await row.click();
     await this.results.waitUntilSettled();

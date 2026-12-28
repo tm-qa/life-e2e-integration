@@ -36,14 +36,20 @@ export function pickChoice(choices: string[], wanted: string): string | undefine
   return undefined;
 }
 
-/** pickChoice, or an error that names the field and lists what the site offers (a long list shortened). */
+/** pickChoice, or an error that says what the sheet has and what the site offers instead. */
 export function choose(label: string, choices: string[], wanted: string): string {
   const choice = pickChoice(choices, wanted);
   if (choice === undefined) {
-    const offered = choices.length > 12 ? `${choices[0]} ... ${choices[choices.length - 1]}` : choices.join(', ');
-    throw new Error(`${label} has no '${wanted}'. Choices: [${offered}]`);
+    throw new Error(notOffered(label, wanted, choices));
   }
   return choice;
+}
+
+/** "Sheet has Payout Mode 'Lumpsum', the site offers only: Income" (a long list shortened). */
+export function notOffered(label: string, wanted: string, choices: string[]): string {
+  const offered = choices.length === 0 ? 'nothing'
+    : choices.length > 12 ? `${choices[0]} ... ${choices[choices.length - 1]} (${choices.length} choices)` : choices.join(', ');
+  return `Sheet has ${label} '${wanted}', the site offers only: ${offered}`;
 }
 
 export interface Range {

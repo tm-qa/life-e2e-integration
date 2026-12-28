@@ -431,7 +431,8 @@ export class LifeJourney {
     for (const addon of data.addons()) {
       const rider = quote.riders.find((r) => text.same(r.name, addon.name));
       if (rider === undefined) {
-        throw new Error(`Add-on '${addon.name}' is not ticked. Ticked: ${JSON.stringify(quote.riders)}`);
+        const ticked = quote.riders.map((r) => r.name).join(', ') || 'none';
+        throw new Error(`Sheet has add-on '${addon.name}', the card does not show it ticked (ticked: ${ticked})`);
       }
       if (addon.cover !== '' && rider.cover > 0) {
         expect(`${addon.name} cover`, text.amount(addon.cover), rider.cover, rider.coverRounding);
@@ -574,7 +575,7 @@ function contains(shown: string, field: string, expected: string): Check {
 
 function expect(what: string, expected: number, actual: number, tolerance: number): void {
   if (Math.abs(expected - actual) > tolerance) {
-    throw new Error(`${what} on the card is ${actual}, expected ${expected}`);
+    throw new Error(`${what}: sheet has ${expected}, the card shows ${actual}`);
   }
 }
 

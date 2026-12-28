@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { Added } from '../bi/riders';
+import { notOffered } from '../core/choice';
 import * as text from '../core/text';
 import { appears, isTimeout, waitUntil } from '../core/waits';
 import type { Quote, Rider } from '../data/quote';
@@ -226,8 +227,8 @@ export class PlanCard {
     }
     const choice = question.locator(`//*[self::button or self::label or contains(@class,'ant-select-item-option-content')][${text.xpathSame('.', value)}]`);
     if ((await choice.count()) === 0) {
-      throw new Error(`Add-on '${addon.name}' has no option '${answer}'. Options: `
-        + `[${(await question.locator("[class*='chip'], label, .ant-select-item-option-content").allInnerTexts()).join(', ')}]`);
+      const offered = (await question.locator("[class*='chip'], label, .ant-select-item-option-content").allInnerTexts()).map(text.squash);
+      throw new Error(notOffered(`add-on '${addon.name}' option`, answer, offered));
     }
     await choice.first().click();
   }

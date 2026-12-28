@@ -116,5 +116,5 @@ function find(json: string, insurer: Insurer, planName: string): TopPlan {
     }
     names.push(plan.productName ?? '');
   }
-  throw new Error(`${insurer} has no plan '${planName}' in Top Selling Plans. Its plans: [${names.join(', ')}]`);
+  throw new Error(`Sheet has PlanName '${planName}', Top Selling Plans has for ${insurer} only: ${names.join(', ') || 'no plans'}`);
 }
