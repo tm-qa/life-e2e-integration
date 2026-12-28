@@ -170,6 +170,8 @@ export class Steps {
       this.lastPicture = picture;
       fs.writeFileSync(path.join(this.folder, fileName(name) + '.png'), image);
       this.entries?.push({ kind: 'picture', name, png: image });
+      // The page the picture is of, as a link under it (Allure shows a uri-list as clickable)
+      this.entries?.push({ kind: 'file', name: `${name} - page URL`, type: 'text/uri-list', body: Buffer.from(this.page.url()) });
     } catch (e) {
       this.log(`no screenshot of '${name}': ${shortMessage(e)}`);
     }

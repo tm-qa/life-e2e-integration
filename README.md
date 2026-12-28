@@ -126,6 +126,8 @@ Every step that changes the screen has one; the BI popup steps show the popup as
   runs (the same pages come again under "Share - Quotes card Share").
 - A step without a picture that has nothing else to show (no check table, no sub-step) is left out of the Allure report;
   the log still lists every step with its number, so numbers in the report can jump.
+- Under every picture in the Allure report, "<step> - page URL" is the link of the page it shows; the case's quotes page
+  is also a "Quotes page" link at the top of the case.
 
 The main ones:
 - **Top plans - View Details** and **Get Quotes - category** (Term plans have no category question: their first profile page).

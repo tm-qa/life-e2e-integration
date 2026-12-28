@@ -90,6 +90,7 @@ export class LifeJourney {
 
     const quotes = await ResultsPage.open(page, settings.number('quoteTimeout', 90));
     result.Result_URL = page.url().split('?')[0]; // this order's quotes page: the link in results.xlsx
+    await allure.link(result.Result_URL, 'Quotes page'); // and at the top of the case in the Allure report
     await steps.run('Quotes', async () => {
       result.OrderId = quotes.orderId();
       const tab = await quotes.waitForQuotes(productCode);
