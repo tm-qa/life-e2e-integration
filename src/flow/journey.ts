@@ -96,7 +96,13 @@ export class LifeJourney {
         steps.log(`product found in tab ${tab}`);
       }
     });
-    await steps.run('Customize policy', () => new QuoteFilters(page, quotes).apply(data, productCode));
+    await steps.run('Customize policy', async () => {
+      // A column whose filter this plan does not show is skipped: a grey line says so.
+      for (const note of await new QuoteFilters(page, quotes).apply(data, productCode)) {
+        steps.log(`INFO  ${note}`);
+        await steps.line(`INFO  ${note}`, STATUS.INFO);
+      }
+    });
     await steps.run('All plans and add-ons', async () => steps.log(await quotes.openEverything()));
     const plan = await steps.run('Open plan', () => quotes.openPlan(productCode, data.get('PlanOption')));
     const riders = data.addons().map(String).join(', ');

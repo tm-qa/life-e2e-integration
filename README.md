@@ -72,6 +72,9 @@ The first tab, **Column guide**, lists every column: which cases need it, what t
 - Lakh may be written Lakh, Lakhs, Lac or Lacs, also inside an income band: `10 Lakh to 15 Lakh` finds the site's
   "10 Lac to 15 Lac". The sheet uses `Lakh` everywhere.
 - **Green**, "Customize your policy" on the quotes page: fill only what should change; empty = leave as it is.
+  A filter this plan's quotes page does not show (e.g. Assumed Returns on a term plan) is skipped, with a grey INFO line
+  saying so: the same row may be used for plans that have it. A filter that is there but has no such value fails the case.
+  Profile questions work the same way: only the questions the plan asks are filled.
 - **Light yellow**, plan card: `PlanOption` chooses a plan
   hidden under "N more options" / "Show 1 more option". `Addons`: `name : option : amount` (option and amount only if the
   add-on has them), several separated by `|` or one per line.

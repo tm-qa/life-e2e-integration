@@ -4,54 +4,70 @@ import * as text from '../core/text';
 import type { TestCase } from '../data/testcase';
 import type { ResultsPage } from './results';
 
-/** "Customize your policy" on the left of the quotes page. */
+/**
+ * "Customize your policy" on the left of the quotes page. A filled column whose filter this plan's page does not show is
+ * skipped (the same sheet row may serve other plans that have it), and noted; a value the filter does not offer fails.
+ */
 export class QuoteFilters {
+  private readonly skipped: string[] = [];
+
   constructor(private readonly page: Page, private readonly results: ResultsPage) {}
 
-  /** Applies only the columns filled in the sheet, then shows just the insurer under test. */
-  async apply(data: TestCase, productCode: string): Promise<void> {
-    await this.type('Sum Assured', data.has('Result_SumAssured') ? String(text.cover(data.get('Result_SumAssured'))) : '');
+  /** Applies only the columns filled in the sheet, then shows just the insurer under test. Returns what was skipped. */
+  async apply(data: TestCase, productCode: string): Promise<string[]> {
+    const sumAssured = data.has('Result_SumAssured') ? String(text.cover(data.get('Result_SumAssured'))) : '';
+    await this.type('Result_SumAssured', 'Sum Assured', sumAssured);
     await this.coverUpto(data.get('CoverUptoAge'));
-    await this.type('Pay For (Years)', data.get('PayForYears'));
+    await this.type('PayForYears', 'Pay For (Years)', data.get('PayForYears'));
     if (data.isTerm()) { // for the other categories it is part of the profile
-      await this.pick('Payment Frequency', data.get('PaymentFrequency'));
+      await this.pick('PaymentFrequency', 'Payment Frequency', data.get('PaymentFrequency'));
     }
-    await this.pick('Payout Mode', data.get('PayoutMode'));
-    await this.pick('Income Term', data.get('IncomeTerm'));
-    await this.pick('Income Frequency', data.get('IncomeFrequency'));
-    await this.pick('Assumed Returns Percentage', data.get('AssumedReturns'));
-    await this.pick('Return of Premium', data.get('ReturnOfPremium'));
+    await this.pick('PayoutMode', 'Payout Mode', data.get('PayoutMode'));
+    await this.pick('IncomeTerm', 'Income Term', data.get('IncomeTerm'));
+    await this.pick('IncomeFrequency', 'Income Frequency', data.get('IncomeFrequency'));
+    await this.pick('AssumedReturns', 'Assumed Returns Percentage', data.get('AssumedReturns'));
+    await this.pick('ReturnOfPremium', 'Return of Premium', data.get('ReturnOfPremium'));
     if (!(await this.results.showsOnly(productCode))) {
-      await this.pick('Insurers', data.insurer().name);
+      await this.pick('Insurer', 'Insurers', data.insurer().name);
     }
+    return [...this.skipped];
   }
 
   private async coverUpto(age: string): Promise<void> {
     if (!/whole/i.test(age)) { // "Whole Life", "whole life cover"
-      await this.type('Cover Upto Age', age);
+      await this.type('CoverUptoAge', 'Cover Upto Age', age);
       return;
     }
-    const facet = await this.facet('Cover Upto Age');
+    const facet = await this.facet('CoverUptoAge', 'Cover Upto Age', age);
+    if (facet === undefined) {
+      return;
+    }
     await facet.locator('input').click();
     await facet.locator("//button[normalize-space(.)='Whole Life Cover']").click();
     await this.results.waitUntilSettled();
   }
 
-  private async facet(label: string): Promise<Locator> {
+  /** The filter, or undefined (noted as skipped) when this plan's quotes page does not show it. */
+  private async facet(column: string, label: string, value: string): Promise<Locator | undefined> {
     const facet = this.page.locator(`//div[contains(@class,'ResultFilter-module__facet--')][p[normalize-space(.)=${text.xpath(label)}]]`);
     if ((await facet.count()) === 0) {
-      throw new Error(`'${label}' is not offered on this quotes page: leave its column empty. Offered: `
-        + `[${(await this.page.locator("[class*='ResultFilter-module__facet-label']").allInnerTexts()).join(', ')}]`);
+      const offered = (await this.page.locator("[class*='ResultFilter-module__facet-label']").allInnerTexts()).map(text.squash);
+      this.skipped.push(`${column} '${value}' not used: this plan's quotes page has no '${label}' (it has: ${offered.join(', ')})`);
+      return undefined;
     }
     return facet;
   }
 
-  private async type(label: string, fromSheet: string): Promise<void> {
+  private async type(column: string, label: string, fromSheet: string): Promise<void> {
     if (fromSheet === '') {
       return;
     }
+    const facet = await this.facet(column, label, fromSheet);
+    if (facet === undefined) {
+      return;
+    }
     const value = text.digits(fromSheet); // "10 years" is typed as 10
-    const input = (await this.facet(label)).locator('input');
+    const input = facet.locator('input');
     if (text.digits(await input.inputValue()) === value) {
       return;
     }
@@ -64,11 +80,14 @@ export class QuoteFilters {
     }
   }
 
-  private async pick(label: string, value: string): Promise<void> {
+  private async pick(column: string, label: string, value: string): Promise<void> {
     if (value === '') {
       return;
     }
-    const facet = await this.facet(label);
+    const facet = await this.facet(column, label, value);
+    if (facet === undefined) {
+      return;
+    }
     const header = facet.locator('[role=button]').first();
     if (text.same(await header.innerText(), value)) {
       return;
