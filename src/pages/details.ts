@@ -30,8 +30,17 @@ export class DetailsPage {
   /** Opens the tab of another option and waits for it. Returns the premium box. */
   async openOption(name: string): Promise<Map<string, string>> {
     const named = this.page.locator(`//div[@role='tab'][normalize-space(.)=${text.xpath(name)}]`);
-    await this.page.locator(TABS).filter({ has: named }).click();
-    await this.page.locator(TABS + '.ant-tabs-tab-active').filter({ has: named }).waitFor();
+    // The click is sometimes lost while the page is still busy with the previous tab (slow site): click again.
+    const active = this.page.locator(TABS + '.ant-tabs-tab-active').filter({ has: named });
+    for (let attempt = 1; ; attempt++) {
+      await this.page.locator(TABS).filter({ has: named }).click();
+      if (await appears(active, 15_000)) {
+        break;
+      }
+      if (attempt === 3) {
+        throw new Error(`The View Details tab '${name}' did not open after 3 clicks`);
+      }
+    }
     const subtitle = this.page.locator("[class*='DetailHeader-module__titleWrapper']").first();
     await waitUntil(async () => text.squash(await subtitle.innerText()).endsWith(name));
     await wholePageLoaded(this.page);

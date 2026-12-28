@@ -26,7 +26,8 @@ export class TopPlansPage {
     const [response] = await Promise.all([
       // The plan list can take over 20 s on prod (22 s measured on 24 Dec 2026).
       page.waitForResponse((r) => r.url().includes('/product-variants') && r.url().includes('top-plans'), { timeout: PLAN_LIST_TIMEOUT_MS }),
-      page.locator("//p[contains(@class,'cardTitle')][normalize-space(.)='Top Selling Plans']").click(),
+      // The Life home page itself can be slow when several cases start at once: its card gets the same time.
+      page.locator("//p[contains(@class,'cardTitle')][normalize-space(.)='Top Selling Plans']").click({ timeout: PLAN_LIST_TIMEOUT_MS }),
     ]);
     await page.waitForURL('**/seemore**');
     // Asked again instead of reading this response: the browser drops its body when the page changes meanwhile.

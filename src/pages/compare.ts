@@ -38,9 +38,13 @@ export class ComparePage {
     const body = text.squash(await this.page.locator('body').innerText());
     const plans = await this.page.locator("[class*='PlanInfo-module__premiumDetails']").count();
     checks.push(new Check('Plans compared', '2', String(plans), plans >= 2 ? Result.PASS : Result.FAIL, WHERE));
-    const premiums = (await this.page.locator("[class*='PlanInfo-module__premiumDetails'] span:first-child").allInnerTexts()).map(text.digits);
-    checks.push(new Check(`Premium of ${quote.plan} - ${quote.option}`, String(quote.premium), list(premiums),
-      premiums.includes(quote.premium) ? Result.PASS : Result.FAIL, WHERE));
+    const headers = (await this.page.locator("[class*='PlanInfo-module__premiumDetails'] span:first-child").allInnerTexts()).map(text.digits);
+    if (quote.investment) {
+      checks.push(...investmentAmounts(body, headers, quote));
+    } else { // term plans show the premium under each plan's name
+      checks.push(new Check(`Premium of ${quote.plan} - ${quote.option}`, String(quote.premium), list(headers),
+        headers.includes(quote.premium) ? Result.PASS : Result.FAIL, WHERE));
+    }
     checks.push(row(body, 'Premium Payment Term', `${quote.payTerm} years`));
     if (quote.policyTerm > 0) {
       checks.push(row(body, 'Policy Term', `${quote.policyTerm} years`));
@@ -189,6 +193,27 @@ async function featureName(box: Locator): Promise<string> {
 }
 
 /** The row's label is followed by its description and then one value per plan: the value must be among them. */
+/**
+ * Investment plans (Sanchay Plus) show the total returns under each plan's name ("₹ 50,60,000" = the card's "RETURNS
+ * ₹ 50.60 L") and the premium in the "Investment Amount" row ("₹ 1.10L", rounded like the card).
+ */
+export function investmentAmounts(body: string, headers: number[], quote: Quote): Check[] {
+  const name = `${quote.plan} - ${quote.option}`;
+  const checks: Check[] = [];
+  const returns = /RETURNS\s*(₹\s*[0-9.,]+\s*(?:Cr|L|K)?)/i.exec(quote.details);
+  if (returns) {
+    const expected = text.rupees(returns[1]);
+    const near = headers.some((h) => Math.abs(h - expected) <= text.rounding(returns[1]));
+    checks.push(new Check(`Returns of ${name}`, `${expected} (card: ${text.squash(returns[1])})`, list(headers), near ? Result.PASS : Result.FAIL, WHERE));
+  }
+  const at = body.indexOf('Investment Amount');
+  const amounts = at < 0 ? [] : [...body.slice(at, at + 200).matchAll(/₹\s*[0-9.,]+\s*(?:Cr|L|K)?/gi)].map((m) => m[0]);
+  const same = amounts.some((a) => Math.abs(text.rupees(a) - quote.premium) <= Math.max(text.rounding(a), quote.premiumRounding));
+  checks.push(new Check(`Investment Amount of ${name}`, String(quote.premium), at < 0 ? "no 'Investment Amount' row" : `[${amounts.join(', ')}]`,
+    same ? Result.PASS : Result.FAIL, WHERE));
+  return checks;
+}
+
 function row(body: string, label: string, expected: string): Check {
   const at = body.indexOf(label);
   const after = at < 0 ? '' : body.slice(at, at + 220);
@@ -198,7 +223,8 @@ function row(body: string, label: string, expected: string): Check {
 
 /**
  * The downloaded comparison PDF: has every ticked feature, none of the others, and "Recommended" when a plan was recommended.
- * Only the feature rows are searched: they start after the plans' premiums ("₹18,314 / Yearly"), above them the plan names
+ * Only the feature rows are searched: they start after the plans' premiums ("₹18,314 / Yearly"; investment plans show
+ * returns without it, so there at "Basic Details"); above them the plan names
  * can hold a feature's name ("Life Plus : With Accidental Death Benefit"), and the footer's disclaimer mentions "policy terms".
  */
 export function verifyComparePdf(pdfText: string, ticked: string[], notTicked: string[], recommended: boolean): Check[] {
@@ -206,6 +232,9 @@ export function verifyComparePdf(pdfText: string, ticked: string[], notTicked: s
   let rows = 0;
   for (const m of body.matchAll(/\/\s*(Yearly|Half[- ]?Yearly|Quarterly|Monthly|Single)/g)) {
     rows = m.index + m[0].length;
+  }
+  if (rows === 0 && body.includes('Basic Details')) { // investment plans show returns without "/ Yearly"
+    rows = body.indexOf('Basic Details');
   }
   const header = body.slice(0, rows);
   body = body.slice(rows);

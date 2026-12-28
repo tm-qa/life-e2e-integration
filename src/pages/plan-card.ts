@@ -183,7 +183,8 @@ export class PlanCard {
     const popup = this.page.locator(".ant-modal-content:has(button:has-text('Get Add-On'))").locator('visible=true').first();
     const get = popup.locator("button:has-text('Get Add-On')");
     const wantsPopup = addon.option !== '' || addon.cover !== '';
-    if (!(await appears(get, 3_000))) {
+    // The popup opens on the tick; on a busy site it can take several seconds.
+    if (!(await appears(get, wantsPopup ? 10_000 : 3_000))) {
       if (!wantsPopup) {
         return;
       }

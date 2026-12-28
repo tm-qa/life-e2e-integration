@@ -94,15 +94,21 @@ export class QuoteFilters {
     }
     await header.click();
     await facet.locator('label').first().waitFor();
-    // Written any way in the sheet: choose() finds the option among those the list shows.
-    // An option is a row with a radio label: its text is next to the label or inside it (e.g. Return of Premium), so the
-    // whole row is read. textContent: it is there even while the list is still opening.
-    const choices = (await facet.locator('//label/parent::div').allTextContents()).map(text.squash).filter((c) => c !== '');
-    const choice = choose(label, choices, value);
-    const row = facet.locator(`//label/parent::div[normalize-space(.)=${text.xpath(choice)}]/label`);
-    if ((await row.count()) === 0) {
-      throw new Error(`${label} has no '${value}'. Choices: ${text.squash(await facet.innerText())}`);
-    }
+    // Written any way in the sheet: choose() finds the option among those the list shows. An option is a row with a radio
+    // label; its name is the row's first own text that is not only a number: next to the label, or inside it (Return of
+    // Premium), and without the count some rows show ("Lumpsum 1"). Read from the DOM: there even while the list opens.
+    const rows = facet.locator('//label/parent::div');
+    const names = (await rows.evaluateAll((all) => all.map((row) => {
+      for (const element of [row, ...row.querySelectorAll('*')]) {
+        const own = [...element.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join(' ').trim();
+        if (own !== '' && !/^[0-9]+$/.test(own)) {
+          return own;
+        }
+      }
+      return '';
+    }))).map(text.squash);
+    const choice = choose(label, names.filter((n) => n !== ''), value);
+    const row = rows.nth(names.indexOf(choice)).locator('label');
     await row.click();
     await this.results.waitUntilSettled();
     // Radio lists fold after a choice and show it in the header; the insurer checkboxes may stay open.
