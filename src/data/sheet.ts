@@ -185,7 +185,25 @@ export async function writeResults(file: string, rows: Record<string, string>[])
   const sheet = book.addWorksheet('Results', { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] });
   sheet.columns = columns.map((column) => ({ header: column, key: column, width: 22 }));
   sheet.getRow(1).font = { bold: true };
-  rows.forEach((row) => sheet.addRow(Object.fromEntries(columns.map((c) => [c, row[c] ?? '']))));
+  for (const row of rows) {
+    const added = sheet.addRow(Object.fromEntries(columns.map((c) => [c, row[c] ?? ''])));
+    const url = row.Result_URL ?? '';
+    if (url.startsWith('http')) { // a link, and on a failed case what failed as the cell's comment
+      const cell = added.getCell('Result_URL');
+      cell.value = { text: url, hyperlink: url };
+      cell.font = { color: { argb: 'FF0563C1' }, underline: true };
+      if (row.Status === 'FAIL' && (row.Comment ?? '') !== '') {
+        cell.note = row.Comment.slice(0, 2000);
+      }
+    }
+  }
+  if (columns.includes('Comment')) {
+    sheet.getColumn('Comment').width = 70;
+    sheet.getColumn('Comment').alignment = { wrapText: true, vertical: 'top' };
+  }
+  if (columns.includes('Result_URL')) {
+    sheet.getColumn('Result_URL').width = 60;
+  }
   fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
   try {
     await book.xlsx.writeFile(file);

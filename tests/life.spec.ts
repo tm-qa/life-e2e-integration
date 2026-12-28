@@ -48,13 +48,17 @@ for (const data of cases) {
     const page: Page = await context.newPage();
     await context.tracing.start({ screenshots: true, snapshots: true });
     let trace: string | undefined = path.join(folder, 'trace.zip');
+    const journey = new LifeJourney(settings, page, data, folder, result);
     try {
-      await new LifeJourney(settings, page, data, folder, result).run();
+      await journey.run();
       result.Status = 'PASS';
       trace = undefined; // only failures need one
     } catch (e) {
       result.Status = 'FAIL';
       result.Reason = e instanceof Error ? e.message : String(e);
+      // The last columns: what failed (each step and its page), and the link to the quotes page
+      result.Comment = journey.failures() || result.Reason;
+      result.Result_URL ||= journey.firstFailedPage() || page.url();
       result.Trace = trace ?? '';
       if (result.BI_Checks === '') { // say it, so that nobody reads the passed steps as a verified BI
         result.BI_Checks = 'NOT DONE';

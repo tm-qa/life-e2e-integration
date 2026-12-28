@@ -28,7 +28,8 @@ import { TopPlansPage } from '../pages/top-plans';
 /** The columns of results.xlsx, in order. */
 export const RESULT_COLUMNS = ['TC_No', 'Insurer', 'PlanName', 'Category', 'PlanOption', 'Status', 'ProductCode', 'QuotedPlan', 'Premium',
   'PolicyTerm', 'PayTerm', 'OrderId', 'Note', 'Reason', 'Riders', 'Rider_Checks', 'BI_OnScreen', 'BI_Checks', 'Details_Checks',
-  'Timeline_Checks', 'Compare_Checks', 'Lead_Checks', 'ActivityPoints_Checks', 'Share_Checks', 'BI_FailedTries', 'BI_File', 'Timeline_File', 'Trace'];
+  'Timeline_Checks', 'Compare_Checks', 'Lead_Checks', 'ActivityPoints_Checks', 'Share_Checks', 'BI_FailedTries', 'BI_File', 'Timeline_File', 'Trace',
+  'Comment', 'Result_URL'];
 
 /** Runs a part; its error is kept, so a wrong amount or share does not keep the later pages out of the report. */
 async function collect(problems: Error[], part: () => Promise<unknown>): Promise<void> {
@@ -88,6 +89,7 @@ export class LifeJourney {
     }
 
     const quotes = await ResultsPage.open(page, settings.number('quoteTimeout', 90));
+    result.Result_URL = page.url().split('?')[0]; // this order's quotes page: the link in results.xlsx
     await steps.run('Quotes', async () => {
       result.OrderId = quotes.orderId();
       const tab = await quotes.waitForQuotes(productCode);
@@ -494,6 +496,16 @@ export class LifeJourney {
   }
 
   /** Every check becomes a line in the report step and in results.xlsx; a FAIL among them fails the step. */
+  /** What failed, one line per failed step with the page it was on (results.xlsx: Comment). */
+  failures(): string {
+    return this.steps.failures.map((f) => `${f.reason}\n   page: ${f.url}`).join('\n');
+  }
+
+  /** The page of the first failure, for a case that failed before it reached its quotes page. */
+  firstFailedPage(): string {
+    return this.steps.failures[0]?.url ?? '';
+  }
+
   private async report(column: string, checks: Check[]): Promise<void> {
     const report = lines(checks);
     this.steps.log(`${column}\n${report}`);

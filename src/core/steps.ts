@@ -58,6 +58,9 @@ export class Steps {
     log(message);
   }
 
+  /** Each failed step: its reason and the page it was on (results.xlsx: Comment, Result_URL). */
+  readonly failures: { reason: string; url: string }[] = [];
+
   async run<T>(name: string, action: () => Promise<T>): Promise<T> {
     const step = `${++this.number} ${name}`;
     const start = Date.now();
@@ -77,6 +80,7 @@ export class Steps {
     } catch (e) {
       const reason = `Step '${step}': ${shortMessage(e)}`;
       this.log(`FAIL ${reason}\n     page: ${this.page.url()}`);
+      this.failures.push({ reason, url: this.page.url() });
       await this.screenshot(`${step} - FAILED`, true);
       await this.saveHtml(`${step} - FAILED`);
       failure = new Error(reason, { cause: e });

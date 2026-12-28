@@ -185,6 +185,10 @@ Amounts must be the same on the quotes page, in the BI and on View Details. A di
 
 ## When a case fails
 1. `Reason` in `results.xlsx` (and the console) starts with the step, e.g. `Step '11 BI loads on screen': ...`.
+   The last two columns: `Comment` lists every failed step with its reason and the page it was on; `Result_URL` is a link
+   to the case's quotes page (or the page where it stopped), with the same text as the cell's comment. When the site
+   gives no quote for the sheet's values (no plans, the plan or its option not quoted) the reason starts with
+   "No quote for the sheet's values" and the case fails.
    Every console line starts with its case, `[TC_07] ...`: with several cases at the same time the lines are mixed, so
    search for `[TC_07]` to read one case.
 2. The case folder has a screenshot per step, and for the failed step also the page's HTML.
