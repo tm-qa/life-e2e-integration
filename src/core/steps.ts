@@ -46,7 +46,6 @@ export class Steps {
   private fullPage = true;
   /** The last picture kept, so a step that leaves the screen as it was does not repeat it. */
   private lastPicture: PNG | null = null;
-  private lastPictureStep = '';
   /** Why the running step takes no picture; null = it takes one. */
   private noPicture: string | null = null;
   /** What the running step has collected for the report; null = no step runs (then it goes straight to the report). */
@@ -72,10 +71,8 @@ export class Steps {
     try {
       value = await action();
       this.log(`ok   ${step} (${Math.floor((Date.now() - start) / 1000)}s)`);
-      if (this.noPicture === null) {
+      if (this.noPicture === null) { // a step that is on screen elsewhere already takes none (not logged: noise)
         await this.screenshot(step, false);
-      } else {
-        this.log(`     no picture: ${this.noPicture}`);
       }
     } catch (e) {
       const reason = `Step '${step}': ${shortMessage(e)}`;
@@ -167,12 +164,10 @@ export class Steps {
         image = await this.withVideos(image);
       }
       const picture = PNG.sync.read(image);
-      if (!always && sameScreen(this.lastPicture, picture)) {
-        this.log(`     no picture: same screen as step ${this.lastPictureStep}`);
+      if (!always && sameScreen(this.lastPicture, picture)) { // the screen did not change: no second picture
         return;
       }
       this.lastPicture = picture;
-      this.lastPictureStep = name;
       fs.writeFileSync(path.join(this.folder, fileName(name) + '.png'), image);
       this.entries?.push({ kind: 'picture', name, png: image });
     } catch (e) {
