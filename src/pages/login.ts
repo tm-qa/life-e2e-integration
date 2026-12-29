@@ -19,7 +19,10 @@ export class LoginPage {
     // The dashboard shows a full-page backdrop for a moment after login.
     await waitUntil(async () => (await page.locator('.full-paage-backdrop:visible').count()) === 0);
     await sell.click();
-    await page.locator("//*[self::p or self::span or self::a][normalize-space(.)='Life Insurance']").first().click();
+    // The tile is 'Life Insurance' on prod and sanity, 'Life' on batman.
+    const tile = (name: string) => page.locator(`//*[self::p or self::span or self::a][normalize-space(.)='${name}']`).first();
+    await tile('Life Insurance').or(tile('Life')).first().waitFor();
+    await ((await tile('Life Insurance').count()) > 0 ? tile('Life Insurance') : tile('Life')).click();
 
     await waitUntil(() => this.lifePage() !== undefined, 45_000, 'The Life Insurance page did not open');
     return this.lifePage()!;

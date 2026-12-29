@@ -5,6 +5,7 @@ const HOSTS: Record<string, string> = {
   prod: 'turtlemintinsurance',
   sanity: 'sanity.turtle-feature',
   paradise: 'paradise.turtle-feature',
+  batman: 'batman.turtle-feature',
 };
 const FILE = 'config/local.properties';
 /** The test login, used when neither an environment variable nor config/local.properties gives one. */

@@ -1,6 +1,6 @@
 # Copy to config/local.properties (not committed) and fill in. Any value can also be given as an environment variable: case=TC_01 npm test
 
-# Environment: prod (as recorded) | sanity | paradise
+# Environment: prod (as recorded) | sanity | paradise | batman
 env=prod
 
 # Insurer(s) (required), code or name: BAJAJLI | ICICIPRULI | MAXLIFELI | HDFCLI | TATAAIALI, several (HDFCLI, BAJAJLI) or all
