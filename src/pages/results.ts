@@ -10,6 +10,8 @@ export const NO_QUOTE = 'No quote';
 const CARD = "//div[contains(@class,'ResultCard-module__card--')]";
 const TOP_CARD = CARD + "[not(ancestor::div[contains(@class,'ResultCard-module__card--')])]";
 const SUPPORT_NO = "[class*='testLeadModal'] button:has-text('No')";
+/** From its start: while quotes load the heading has no number yet, and the filters beside it have some ("29 till 2055"). */
+const PLANS_FOUND = 'text=/^\\s*\\d+ .*Plans? Found/';
 const SHOW_MORE = /^Show \d+ more options?$/;
 
 function firstLine(value: string): string {
@@ -36,7 +38,7 @@ export class ResultsPage {
    * the first tab but under Guaranteed. Returns the tab's name, or "" when the first one was right.
    */
   async waitForQuotes(productCode: string): Promise<string> {
-    await this.page.locator('text=/\\d+ .*Plans? Found/').waitFor({ timeout: this.quoteTimeoutMs });
+    await this.page.locator(PLANS_FOUND).waitFor({ timeout: this.quoteTimeoutMs });
     if ((await this.settles()) && (await this.hasProduct(productCode))) {
       return '';
     }
@@ -170,7 +172,7 @@ export class ResultsPage {
 
   /** The quotes page's count, e.g. "0 Investment Plans Found", or "no plans shown". */
   async plansFound(): Promise<string> {
-    const found = this.page.locator('text=/\\d+ .*Plans? Found/').first();
+    const found = this.page.locator(PLANS_FOUND).first();
     return (await found.count()) === 0 ? 'no plans shown' : text.squash(await found.innerText());
   }
 
@@ -200,7 +202,8 @@ export class ResultsPage {
     let noPlans = 0;
     while (Date.now() < deadline) {
       await this.page.waitForTimeout(500);
-      const now = (await this.page.locator("[class*='ResultCard-module__card--']").allInnerTexts()).join('|');
+      const now = (await this.page.locator("[class*='ResultCard-module__card--']").allInnerTexts()).join('|')
+        .replace(/^[|\s]+$/, ''); // cards without any text are the grey placeholders of quotes still loading
       same = now !== '' && now === last ? same + 1 : 0;
       last = now;
       if (same >= 7) { // 3.5 seconds without a change

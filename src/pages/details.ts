@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { colours } from '../core/images';
 import * as text from '../core/text';
-import { appears, waitUntil, wholePageLoaded } from '../core/waits';
+import { appears, PAGE_CONTENT_MS, waitUntil, wholePageLoaded } from '../core/waits';
 
 const TABS = '#details-page-tab .ant-tabs-tab';
 
@@ -13,11 +13,11 @@ export class DetailsPage {
   async waitUntilLoaded(planName: string): Promise<Map<string, string>> {
     await this.page.waitForURL('**/details/**');
     const title = this.page.locator("[class*='DetailHeader-module__title--']").first();
-    await title.waitFor();
+    await title.waitFor({ timeout: PAGE_CONTENT_MS });
     if (!text.same(await title.innerText(), planName)) {
       throw new Error(`View Details opened '${await title.innerText()}' instead of '${planName}'`);
     }
-    await this.page.locator("[class*='paymentSummary-module__value']").last().waitFor();
+    await this.page.locator("[class*='paymentSummary-module__value']").last().waitFor({ timeout: PAGE_CONTENT_MS });
     await wholePageLoaded(this.page);
     return this.premiumBox();
   }

@@ -12,14 +12,19 @@ interface TopPlan {
 
 const PLAN_LIST_TIMEOUT_MS = 90_000;
 
-/** Life home -> Top Selling Plans -> View Details -> Get Quotes -> "What are you looking for?". */
+/**
+ * Life home -> Top Selling Plans -> View Details -> Get Quotes -> "What are you looking for?". Where the site does not list
+ * the plan (a test server's list can be empty), startFreshJourney opens that last question directly.
+ */
 export class TopPlansPage {
   private categoryAsked = false;
   private planCard!: Locator;
+  /** Why openTopPlans did not find the plan; empty when it did. */
+  notListed = '';
 
   constructor(private readonly page: Page) {}
 
-  /** Opens Top Selling Plans, finds this insurer's plan and returns its product code, by which the quotes page knows it. */
+  /** Opens Top Selling Plans, finds this insurer's plan and returns its product code, by which the quotes page knows it; '' = not listed. */
   async openTopPlans(lifeHomeUrl: string, insurer: Insurer, planName: string): Promise<string> {
     const page = this.page;
     await page.goto(lifeHomeUrl);
@@ -31,7 +36,13 @@ export class TopPlansPage {
     ]);
     await page.waitForURL('**/seemore**');
     // Asked again instead of reading this response: the browser drops its body when the page changes meanwhile.
-    const plan = find(await (await page.request.get(response.url(), { timeout: PLAN_LIST_TIMEOUT_MS })).text(), insurer, planName);
+    const found = findTopPlan(await (await page.request.get(response.url(), { timeout: PLAN_LIST_TIMEOUT_MS })).text(), insurer, planName);
+    if (typeof found === 'string') {
+      this.notListed = found;
+      await wholePageLoaded(page);
+      return '';
+    }
+    const plan = found;
     this.planCard = page.locator(`//div[contains(@class,'planCard')][.//div[contains(@class,'planName')][normalize-space(.)=${text.xpath(plan.name ?? '')}]]`).first();
     await this.planCard.waitFor();
     await wholePageLoaded(page);
@@ -65,11 +76,24 @@ export class TopPlansPage {
     if (!this.categoryAsked) {
       return;
     }
+    await this.chooseCategory(category);
+  }
+
+  /** The normal journey, without a plan: "What are you looking for?" opened by its address, and the category chosen. */
+  async startFreshJourney(lifeHomeUrl: string, category: string): Promise<void> {
+    await this.page.goto(lifeHomeUrl.replace(/\/life$/, '/profile/selectCategory'));
+    await wholePageLoaded(this.page);
+    this.categoryAsked = true;
+    await this.chooseCategory(category);
+  }
+
+  private async chooseCategory(category: string): Promise<void> {
+    const page = this.page;
     const options = page.locator("//div[contains(@class,'slideWrapper')]//label/span[normalize-space(.)!='']");
     await options.first().waitFor();
     const wanted = page.locator(`//div[contains(@class,'slideWrapper')]//label[span[${text.xpathSame('.', category)}]]`);
     if (category === '' || (await wanted.count()) === 0) {
-      throw new Error(`Category '${category}' is not offered for this plan. Categories: [${(await options.allInnerTexts()).join(', ')}]`);
+      throw new Error(`Category '${category}' is not offered. Categories: [${(await options.allInnerTexts()).join(', ')}]`);
     }
     await wanted.click();
   }
@@ -96,13 +120,17 @@ export class TopPlansPage {
   }
 }
 
-/** The name may be "Sanchay Plus", the card's "HDFC Life Sanchay Plus", or the product code. */
-function find(json: string, insurer: Insurer, planName: string): TopPlan {
+/** The plan, or why it is not there. The name may be "Sanchay Plus", the card's "HDFC Life Sanchay Plus", or the product code. */
+export function findTopPlan(json: string, insurer: Insurer, planName: string): TopPlan | string {
   let plans: TopPlan[];
   try {
-    plans = (JSON.parse(json) as { data?: TopPlan[] }).data ?? [];
+    const answer = JSON.parse(json) as { data?: TopPlan[]; message?: string };
+    plans = answer.data ?? [];
+    if (plans.length === 0) {
+      return `Top Selling Plans is empty${answer.message ? ` ('${answer.message}')` : ''}`;
+    }
   } catch (e) {
-    throw new Error(`Top plans list is not readable: ${(e as Error).message}`);
+    return `Top plans list is not readable: ${(e as Error).message}`;
   }
   const names: string[] = [];
   for (const plan of plans) {
@@ -116,5 +144,5 @@ function find(json: string, insurer: Insurer, planName: string): TopPlan {
     }
     names.push(plan.productName ?? '');
   }
-  throw new Error(`Sheet has PlanName '${planName}', Top Selling Plans has for ${insurer} only: ${names.join(', ') || 'no plans'}`);
+  return `Sheet has PlanName '${planName}', Top Selling Plans has for ${insurer} only: ${names.join(', ') || 'no plans'}`;
 }

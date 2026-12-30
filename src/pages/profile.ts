@@ -7,6 +7,9 @@ import { column } from './profile-fields';
 import { log } from '../core/log';
 
 const LABEL = "//div[contains(@class,'styledLabel')]";
+/** The site's full-page loader: the last step's answer took over 30 s on batman (30 Dec 2026). */
+const LOADER = '#appLoader';
+const LOADER_TIMEOUT_MS = 90_000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 async function squashed(locator: Locator): Promise<string[]> {
@@ -89,6 +92,14 @@ export class ProfilePage {
         if (!isTimeout(e)) {
           throw e;
         } // still on the same step
+        // Still working on the last click: it covers the button, and pressing again would send the step twice.
+        const loader = page.locator(LOADER).locator('visible=true');
+        await waitUntil(async () => page.url() !== from || (await loader.count()) === 0, LOADER_TIMEOUT_MS,
+          `The site was still loading after '${await button.innerText().catch(() => 'Submit')}'`);
+        await page.waitForTimeout(700);
+        if (page.url() !== from) {
+          return;
+        }
       }
     }
     throw new Error(`The site does not go on after '${await this.heading()}'. Fields: `

@@ -3,6 +3,9 @@ import type { Locator, Page } from '@playwright/test';
 /** Default wait for a condition: the same as for a click (action timeout). */
 export const DEFAULT_WAIT_MS = 15_000;
 
+/** For a page's own content after it opened: on the test servers one answer can take 30 s or more. */
+export const PAGE_CONTENT_MS = 120_000;
+
 export class TimeoutError extends Error {
   constructor(ms: number, what?: string) {
     super(`Timeout ${ms}ms exceeded.${what ? ' ' + what : ''}`);

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { Check, Result } from '../bi/check';
 import * as text from '../core/text';
-import { appears, waitUntil, wholePageLoaded } from '../core/waits';
+import { appears, PAGE_CONTENT_MS, waitUntil, wholePageLoaded } from '../core/waits';
 import type { Quote } from '../data/quote';
 import type { PlanCard } from './plan-card';
 
@@ -25,8 +25,8 @@ export class ComparePage {
     await waitUntil(() => button.isEnabled());
     await button.click();
     await this.page.waitForURL('**/compare-plans/**');
-    await this.page.getByText('Life Plans Comparison').first().waitFor();
-    await this.page.locator("[class*='PlanInfo-module__premiumDetails']").first().waitFor();
+    await this.page.getByText('Life Plans Comparison').first().waitFor({ timeout: PAGE_CONTENT_MS });
+    await this.page.locator("[class*='PlanInfo-module__premiumDetails']").first().waitFor({ timeout: PAGE_CONTENT_MS });
     await wholePageLoaded(this.page);
   }
 

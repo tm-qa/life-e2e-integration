@@ -17,9 +17,9 @@ slowMo=0
 LIFE_USERNAME=
 LIFE_OTP=
 
-# Seconds
-quoteTimeout=90
-biTimeout=60
+# Seconds at most (a fast server is not waited for): the test servers are slow, more so with 4 cases at once
+quoteTimeout=300
+biTimeout=120
 
 # How often to open the BI before failing; failed tries are listed in results.xlsx
 biTries=3

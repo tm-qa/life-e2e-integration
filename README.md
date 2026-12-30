@@ -28,6 +28,14 @@ the report; the console keeps it.
 
 With `env=prod` every case creates a real lead on the live site.
 
+**Test servers without top plans.** A test server's Top Selling Plans list can be empty (batman, and sanity for a time, 30 Dec 2026). On any server, when the site does not list the
+case's plan, the case takes the normal journey instead: "What are you looking for?" → category → profile → quotes, and
+finds the plan there by its `ProductCode` in the `Products` sheet. An INFO line and the Note column say so. `ShareTopPlans` is
+then "NOT TESTED" (there is no card to share). When the plan is listed (prod), nothing changes. A plan that is in neither
+place fails the case. paradise had no Life page at all (404, 30 Dec 2026).
+The test servers are slow (batman: about 26 s per quote answer), so the waits are long: `quoteTimeout` 300 s and `biTimeout`
+120 s at most. A `config/local.properties` with smaller values overrides them.
+
 ## Jenkins (Linux)
 - The agent needs **Node.js 20 or newer** (Jenkins NodeJS plugin, or the agent's admin installs it). In the job: `npm ci`.
 - Browser: Google Chrome installed on the agent (default), or Playwright's full Chromium with `browser=chromium` (its new
@@ -215,7 +223,7 @@ listed in the `BI_FailedTries` column even when the case passes. Set `biTries=1`
 | Console lines with the case id | `core/log.ts` |
 | Login / profile screens | `pages/login.ts`, `pages/profile.ts` |
 | New field in a profile (label → sheet column) | `pages/profile-fields.ts` |
-| Top Selling Plans, category question | `pages/top-plans.ts` |
+| Top Selling Plans, category question, the normal journey when the plan is not listed | `pages/top-plans.ts`, `findPlan` in `flow/journey.ts` |
 | How sheet values are compared with the site | `core/text.ts` (`same`, `key`) |
 | Pictures, steps in the report | `core/steps.ts` |
 | "Customize your policy" | `pages/quote-filters.ts` |

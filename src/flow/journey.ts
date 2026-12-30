@@ -12,6 +12,7 @@ import { STATUS, Steps } from '../core/steps';
 import * as text from '../core/text';
 import { wholePageLoaded } from '../core/waits';
 import type { Quote } from '../data/quote';
+import { productCode as productCodeInSheet } from '../data/sheet';
 import { Feature, type TestCase } from '../data/testcase';
 import { ActivityPoints } from '../pages/activity-points';
 import { BiDialog } from '../pages/bi-dialog';
@@ -49,6 +50,8 @@ export class LifeJourney {
   private readonly steps: Steps;
   /** Total premium of the plan's other options, as View Details showed them (the lead may show one of them). */
   private readonly otherOptionPremiums = new Map<string, number>();
+  /** The site shows the nearest plans instead of the sheet's terms, so the terms are not compared. */
+  private notExact = false;
 
   /** result receives the columns for results.xlsx as they become known. */
   constructor(
@@ -69,17 +72,23 @@ export class LifeJourney {
     await allure.parameter('Functionality', features.size === 0 ? 'none' : [...features].map((f) => f.sheetValue).join(', '));
 
     const plans = new TopPlansPage(page);
-    const productCode = await steps.run('Top Selling Plans', () =>
-      plans.openTopPlans(settings.lifeHomeUrl(), data.insurer(), data.required('PlanName')));
+    const productCode = await steps.run('Top Selling Plans', () => this.findPlan(plans));
     result.ProductCode = productCode;
-    if (features.has(Feature.SHARE_TOP_PLANS)) {
+    if (features.has(Feature.SHARE_TOP_PLANS) && plans.notListed !== '') {
+      await share.notTested('Top Plans card', 'the plan has no Top Selling Plans card on this site');
+    } else if (features.has(Feature.SHARE_TOP_PLANS)) {
       await collect(problems, () => steps.runWithoutPicture('Share - Top Plans card', 'same Top Selling Plans page as step 1, only scrolled', async () => {
         await share.whatsApp('Top Plans card', () => plans.shareButton().click());
         share.failIfBroken();
       }));
     }
-    await steps.run('Top plans - View Details', () => plans.openDetails(productCode));
-    await steps.run('Get Quotes - category', () => plans.getQuotes(data.get('Category')));
+    if (plans.notListed === '') {
+      await steps.run('Top plans - View Details', () => plans.openDetails(productCode));
+      await steps.run('Get Quotes - category', () => plans.getQuotes(data.get('Category')));
+    } else {
+      await steps.run('Fresh journey - category', () =>
+        plans.startFreshJourney(settings.lifeHomeUrl(), data.isTerm() ? 'Term Life Plans' : data.get('Category')));
+    }
     await plans.leaveCategory();
 
     const profile = new ProfilePage(page);
@@ -88,14 +97,16 @@ export class LifeJourney {
       await profile.next();
     }
 
-    const quotes = await ResultsPage.open(page, settings.number('quoteTimeout', 90));
+    const quotes = await ResultsPage.open(page, settings.number('quoteTimeout', 300));
     result.Result_URL = page.url().split('?')[0]; // this order's quotes page: the link in results.xlsx
     await allure.link(result.Result_URL, 'Quotes page'); // and at the top of the case in the Allure report
     await steps.run('Quotes', async () => {
       result.OrderId = quotes.orderId();
       const tab = await quotes.waitForQuotes(productCode);
       this.checkProfileSummary(await quotes.profileSummary());
-      result.Note = await quotes.notExactMatch();
+      const notExact = await quotes.notExactMatch();
+      this.notExact = notExact !== '';
+      this.addNote(notExact);
       if (tab !== '') {
         steps.log(`product found in tab ${tab}`);
       }
@@ -122,7 +133,7 @@ export class LifeJourney {
     }
     const quote = await steps.run('Check quote', () => this.readAndCheck(plan));
 
-    const dialog = new BiDialog(page, settings.number('biTimeout', 60));
+    const dialog = new BiDialog(page, settings.number('biTimeout', 120));
     await collect(problems, async () => {
       try {
         await steps.runOnScreen('BI loads on screen', () => this.openBi(dialog, plan));
@@ -172,6 +183,28 @@ export class LifeJourney {
     if (problems.length > 0) {
       throw joined(problems);
     }
+  }
+
+  /**
+   * The plan's product code from Top Selling Plans. A site that does not list the plan (a test server's list can be
+   * empty) gets the normal journey instead, and the code comes from the Products sheet: an INFO line and the Note say so.
+   */
+  private async findPlan(plans: TopPlansPage): Promise<string> {
+    const { data, settings } = this;
+    const planName = data.required('PlanName');
+    const listed = await plans.openTopPlans(settings.lifeHomeUrl(), data.insurer(), planName);
+    if (plans.notListed === '') {
+      return listed;
+    }
+    const code = productCodeInSheet(settings.get('input', 'data/life_testcases.xlsx'), data.insurer(), planName);
+    if (code === '') {
+      throw new Error(`${plans.notListed}; the Products sheet has no code for '${planName}' (${data.insurer()}) either`);
+    }
+    const note = `${plans.notListed}: went by the normal journey, plan ${code} from the Products sheet`;
+    this.steps.log(`INFO  ${note}`);
+    await this.steps.line(`INFO  ${note}`, STATUS.INFO);
+    this.addNote(note);
+    return code;
   }
 
   /** The chosen option first, then every other option of the plan (e.g. ROP), one step and picture each. */
@@ -302,7 +335,7 @@ export class LifeJourney {
   /** This order's quotes page, loaded (also after Share Plan or Compare left it). */
   private async openQuotes(productCode: string): Promise<void> {
     await this.page.goto(this.page.url().replace(/\/life-insurance\/.*/, `/life-insurance/results/${this.result.OrderId}`));
-    await this.page.locator(`#listItem-${productCode}-viewDetails`).first().waitFor({ timeout: this.settings.number('quoteTimeout', 90) * 1000 });
+    await this.page.locator(`#listItem-${productCode}-viewDetails`).first().waitFor({ timeout: this.settings.number('quoteTimeout', 300) * 1000 });
     await wholePageLoaded(this.page);
   }
 
@@ -423,10 +456,10 @@ export class LifeJourney {
       expect('Policy term', text.digits(data.get('CoverUptoAge')) - data.age(), quote.policyTerm, 0);
     }
     const payTerm = data.has('PayForYears') ? data.get('PayForYears') : data.get('PayTerm');
-    if (payTerm !== '' && !result.Note) {
+    if (payTerm !== '' && !this.notExact) {
       expect('Payment term', text.digits(payTerm), quote.payTerm, 0);
     }
-    if (quote.investment && data.has('PolicyTerm') && this.policyTerm(quote) > 0 && !result.Note) {
+    if (quote.investment && data.has('PolicyTerm') && this.policyTerm(quote) > 0 && !this.notExact) {
       await this.notePolicyTerm(text.digits(data.get('PolicyTerm')), this.policyTerm(quote));
     }
     for (const addon of data.addons()) {
@@ -456,6 +489,10 @@ export class LifeJourney {
     const note = `Policy term ${sheet} in the sheet, the site took ${card} (the nearest it offers)`;
     this.steps.log(`INFO  ${note}`);
     await this.steps.line(`INFO  ${note}`, STATUS.INFO);
+    this.addNote(note);
+  }
+
+  private addNote(note: string): void {
     this.result.Note = [this.result.Note, note].filter(Boolean).join('; ');
   }
 

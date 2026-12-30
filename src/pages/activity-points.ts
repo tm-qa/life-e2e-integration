@@ -38,6 +38,9 @@ export class ActivityPoints {
   async check(on: boolean): Promise<Check> {
     await this.toggleSwitch().waitFor();
     const switchOn = await this.isOn();
+    if (on && switchOn) { // the points come after the quotes, later still on a slow server
+      await appears(this.planCard().locator('xpath=' + BADGE_XPATH).first(), 60_000);
+    }
     const card = text.squash(await this.planCard().innerText());
     const badge = BADGE.exec(card);
     const everywhere = await this.badges();

@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as zlib from 'node:zlib';
 import ExcelJS from 'exceljs';
+import * as text from '../core/text';
 import { Insurer } from './insurer';
 import { TestCase } from './testcase';
 
@@ -154,6 +155,14 @@ export function table(file: string, sheetName: string): Record<string, string>[]
 
 export function readAll(file: string): TestCase[] {
   return table(file, 'TestCases').map((values) => new TestCase(values)).filter((c) => c.id() !== '');
+}
+
+/** The plan's code in the Products sheet, '' when it has none; for a site that does not list its top plans. */
+export function productCode(file: string, insurer: Insurer, planName: string): string {
+  const names = [insurer.name, ...insurer.names];
+  const row = table(file, 'Products').find((r) => names.some((n) => text.same(r.Insurer ?? '', n))
+    && [r.ProductCode, r.Plan, ...names.map((n) => `${n} ${r.Plan}`)].some((shown) => text.same(shown ?? '', planName)));
+  return row?.ProductCode ?? '';
 }
 
 /**

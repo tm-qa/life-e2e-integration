@@ -33,6 +33,11 @@ export class ShareButtons {
     return [...this.checked];
   }
 
+  /** A share that this site gives no way to try: said in the report, not a failure. */
+  async notTested(where: string, why: string): Promise<void> {
+    await this.line('INFO', `${where}: NOT TESTED, ${why}`, STATUS.INFO);
+  }
+
   /** Throws the problems found since the last call, so the step that found them fails (the journey goes on). */
   failIfBroken(): void {
     const found = this.problems.slice(this.problemsShown);
