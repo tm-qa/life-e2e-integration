@@ -30,9 +30,9 @@ With `env=prod` every case creates a real lead on the live site.
 
 **Test servers without top plans.** A test server's Top Selling Plans list can be empty (batman, and sanity for a time, 30 Dec 2026). On any server, when the site does not list the
 case's plan, the case takes the normal journey instead: "What are you looking for?" → category → profile → quotes, and
-finds the plan there by its `ProductCode` in the `Products` sheet. An INFO line and the Note column say so. `ShareTopPlans` is
-then "NOT TESTED" (there is no card to share). When the plan is listed (prod), nothing changes. A plan that is in neither
-place fails the case. paradise had no Life page at all (404, 30 Dec 2026).
+finds the plan there by its `Insurer` and `PlanName`, or by `ProductCode` if that optional column is filled. An INFO line and the Note column say so. `ShareTopPlans` is
+then "NOT TESTED" (there is no card to share). When the plan is listed (prod), nothing changes. A plan that is not
+quoted either fails the case, with the plans the site did show. paradise had no Life page at all (404, 30 Dec 2026).
 The test servers are slow (batman: about 26 s per quote answer), so the waits are long: `quoteTimeout` 300 s and `biTimeout`
 120 s at most. A `config/local.properties` with smaller values overrides them.
 
@@ -51,7 +51,7 @@ The test servers are slow (batman: about 26 s per quote answer), so the waits ar
 ## Sheet
 The first tab, **Column guide**, lists every column: which cases need it, what to write, and examples.
 
-- **Orange-yellow**, plan: `Insurer`, `PlanName` (e.g. `Sanchay Plus`) and `Category` ("What are you looking for?"). The `Products` sheet has
+- **Orange-yellow**, plan: `Insurer`, `PlanName` (e.g. `Sanchay Plus`), `ProductCode` (optional, e.g. `P95`) and `Category` ("What are you looking for?"). The `Products` sheet has
   every top plan with its code and categories.
 - **Blue** (people), **orange** (Term only) and **purple** (the other categories), profile. The category decides which
   fields the site asks; the rest are ignored. An empty column keeps what the site has filled in.
@@ -149,6 +149,8 @@ The journey is the same for every insurer; only the riders differ. They are set 
 - One column, **Addons**: `name : option : amount`, option and amount only if there are any. Examples:
   `Accident Cover`, `Accident Cover : 50000`, `Critical Illness Benefit : Comprehensive : 100000`.
   Several add-ons: one per line in the same cell (Alt+Enter), or with `|` between them.
+- Only the name: the option and amount the site has chosen by default are kept. If the site has chosen none and asks for one,
+  the case fails and shows the popup's text.
 - Empty (or `None`): no riders. The riders seen on the site are in the Products tab, ready to copy.
 - Option is the choice in the rider popup: `Comprehensive`, or `Question=Answer; Question=Answer` when it asks several things.
 - After each rider the run waits for the rider's premium, then for the final premium; both are in the report.

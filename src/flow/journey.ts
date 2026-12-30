@@ -12,7 +12,6 @@ import { STATUS, Steps } from '../core/steps';
 import * as text from '../core/text';
 import { wholePageLoaded } from '../core/waits';
 import type { Quote } from '../data/quote';
-import { productCode as productCodeInSheet } from '../data/sheet';
 import { Feature, type TestCase } from '../data/testcase';
 import { ActivityPoints } from '../pages/activity-points';
 import { BiDialog } from '../pages/bi-dialog';
@@ -72,7 +71,7 @@ export class LifeJourney {
     await allure.parameter('Functionality', features.size === 0 ? 'none' : [...features].map((f) => f.sheetValue).join(', '));
 
     const plans = new TopPlansPage(page);
-    const productCode = await steps.run('Top Selling Plans', () => this.findPlan(plans));
+    let productCode = await steps.run('Top Selling Plans', () => this.findPlan(plans));
     result.ProductCode = productCode;
     if (features.has(Feature.SHARE_TOP_PLANS) && plans.notListed !== '') {
       await share.notTested('Top Plans card', 'the plan has no Top Selling Plans card on this site');
@@ -102,7 +101,10 @@ export class LifeJourney {
     await allure.link(result.Result_URL, 'Quotes page'); // and at the top of the case in the Allure report
     await steps.run('Quotes', async () => {
       result.OrderId = quotes.orderId();
-      const tab = await quotes.waitForQuotes(productCode);
+      const found = await quotes.waitForQuotes(productCode, data.insurer(), data.required('PlanName'), data.get('ProductCode'));
+      const tab = found.tab;
+      productCode = found.productCode;
+      result.ProductCode = productCode;
       this.checkProfileSummary(await quotes.profileSummary());
       const notExact = await quotes.notExactMatch();
       this.notExact = notExact !== '';
@@ -192,19 +194,15 @@ export class LifeJourney {
   private async findPlan(plans: TopPlansPage): Promise<string> {
     const { data, settings } = this;
     const planName = data.required('PlanName');
-    const listed = await plans.openTopPlans(settings.lifeHomeUrl(), data.insurer(), planName);
+    const listed = await plans.openTopPlans(settings.lifeHomeUrl(), data.insurer(), planName, data.get('ProductCode'));
     if (plans.notListed === '') {
       return listed;
     }
-    const code = productCodeInSheet(settings.get('input', 'data/life_testcases.xlsx'), data.insurer(), planName);
-    if (code === '') {
-      throw new Error(`${plans.notListed}; the Products sheet has no code for '${planName}' (${data.insurer()}) either`);
-    }
-    const note = `${plans.notListed}: went by the normal journey, plan ${code} from the Products sheet`;
+    const note = `${plans.notListed}: went by the normal journey`;
     this.steps.log(`INFO  ${note}`);
     await this.steps.line(`INFO  ${note}`, STATUS.INFO);
     this.addNote(note);
-    return code;
+    return '';
   }
 
   /** The chosen option first, then every other option of the plan (e.g. ROP), one step and picture each. */

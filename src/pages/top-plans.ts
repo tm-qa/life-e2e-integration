@@ -25,7 +25,7 @@ export class TopPlansPage {
   constructor(private readonly page: Page) {}
 
   /** Opens Top Selling Plans, finds this insurer's plan and returns its product code, by which the quotes page knows it; '' = not listed. */
-  async openTopPlans(lifeHomeUrl: string, insurer: Insurer, planName: string): Promise<string> {
+  async openTopPlans(lifeHomeUrl: string, insurer: Insurer, planName: string, sheetCode: string): Promise<string> {
     const page = this.page;
     await page.goto(lifeHomeUrl);
     const [response] = await Promise.all([
@@ -36,7 +36,7 @@ export class TopPlansPage {
     ]);
     await page.waitForURL('**/seemore**');
     // Asked again instead of reading this response: the browser drops its body when the page changes meanwhile.
-    const found = findTopPlan(await (await page.request.get(response.url(), { timeout: PLAN_LIST_TIMEOUT_MS })).text(), insurer, planName);
+    const found = findTopPlan(await (await page.request.get(response.url(), { timeout: PLAN_LIST_TIMEOUT_MS })).text(), insurer, planName, sheetCode);
     if (typeof found === 'string') {
       this.notListed = found;
       await wholePageLoaded(page);
@@ -120,8 +120,8 @@ export class TopPlansPage {
   }
 }
 
-/** The plan, or why it is not there. The name may be "Sanchay Plus", the card's "HDFC Life Sanchay Plus", or the product code. */
-export function findTopPlan(json: string, insurer: Insurer, planName: string): TopPlan | string {
+/** The plan, or why it is not there. The name may be "Sanchay Plus", the card's "HDFC Life Sanchay Plus", or the product code; sheetCode (column ProductCode) goes first. */
+export function findTopPlan(json: string, insurer: Insurer, planName: string, sheetCode = ''): TopPlan | string {
   let plans: TopPlan[];
   try {
     const answer = JSON.parse(json) as { data?: TopPlan[]; message?: string };
@@ -131,6 +131,10 @@ export function findTopPlan(json: string, insurer: Insurer, planName: string): T
     }
   } catch (e) {
     return `Top plans list is not readable: ${(e as Error).message}`;
+  }
+  const byCode = plans.find((plan) => sheetCode !== '' && plan.insurerCode === insurer.name && text.same(plan.productId ?? '', sheetCode));
+  if (byCode) {
+    return byCode;
   }
   const names: string[] = [];
   for (const plan of plans) {

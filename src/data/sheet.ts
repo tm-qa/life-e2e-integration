@@ -157,14 +157,6 @@ export function readAll(file: string): TestCase[] {
   return table(file, 'TestCases').map((values) => new TestCase(values)).filter((c) => c.id() !== '');
 }
 
-/** The plan's code in the Products sheet, '' when it has none; for a site that does not list its top plans. */
-export function productCode(file: string, insurer: Insurer, planName: string): string {
-  const names = [insurer.name, ...insurer.names];
-  const row = table(file, 'Products').find((r) => names.some((n) => text.same(r.Insurer ?? '', n))
-    && [r.ProductCode, r.Plan, ...names.map((n) => `${n} ${r.Plan}`)].some((shown) => text.same(shown ?? '', planName)));
-  return row?.ProductCode ?? '';
-}
-
 /**
  * Rows of these insurers (one insurer after the other): Run = Y, or just the given cases (whatever their Run value):
  * onlyCase is one TC_No or several, e.g. "TC_07, TC_10".

@@ -184,7 +184,16 @@ export class PlanCard {
     const popup = this.page.locator(".ant-modal-content:has(button:has-text('Get Add-On'))").locator('visible=true').first();
     const get = popup.locator("button:has-text('Get Add-On')");
     const wantsPopup = addon.option !== '' || addon.cover !== '';
-    // The popup opens on the tick; on a busy site it can take several seconds.
+    // The popup opens on the tick; on a busy site it can take several seconds. An add-on without a popup is ticked straight away.
+    if (!wantsPopup) {
+      const ticked = item.locator('input[type=checkbox]:checked');
+      await waitUntil(async () => (await get.count()) > 0 || (await ticked.count()) > 0 || (await item.count()) === 0, 10_000)
+        .catch((e) => {
+          if (!isTimeout(e)) {
+            throw e;
+          }
+        });
+    }
     if (!(await appears(get, wantsPopup ? 10_000 : 3_000))) {
       if (!wantsPopup) {
         return;
@@ -194,6 +203,7 @@ export class PlanCard {
         throw new Error(`Add-on '${addon.name}' has no option or cover amount to choose`);
       }
     }
+    // What the sheet does not say (option, cover amount) keeps the site's own choice.
     for (const answer of addon.option.split(';')) {
       if (answer.trim() !== '') {
         await this.answer(popup, addon, answer.trim());

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { notOffered } from '../core/choice';
 import * as text from '../core/text';
 import { appears, waitUntil } from '../core/waits';
+import type { Insurer } from '../data/insurer';
 import { PlanCard, SUBTITLE } from './plan-card';
 
 /** Start of the reason when the site gives no quote for the sheet's values: the case fails. */
@@ -16,6 +17,23 @@ const SHOW_MORE = /^Show \d+ more options?$/;
 
 function firstLine(value: string): string {
   return value.trim().split('\n')[0] ?? '';
+}
+
+/** A card of the quotes page: its product code, the plan's name and the insurer's code (from its logo). */
+export interface ShownPlan {
+  code: string;
+  title: string;
+  insurer: string;
+}
+
+/** The code of this insurer's plan among the cards, '' when it is not there: by the sheet's ProductCode if it has one, then by PlanName. */
+export function findShownPlan(shown: ShownPlan[], insurer: Insurer, planName: string, sheetCode = ''): string {
+  const names = [insurer.name, ...insurer.names];
+  // "Sanchay Plus", "HDFC Life Sanchay Plus" or the code, whichever of them the card shows.
+  const isPlan = (plan: ShownPlan) => text.same(plan.code, planName) || text.same(plan.title, planName)
+    || names.some((n) => text.same(`${n} ${plan.title}`, planName) || text.same(plan.title, `${n} ${planName}`));
+  const plans = shown.filter((plan) => plan.insurer === insurer.name);
+  return (plans.find((plan) => sheetCode !== '' && text.same(plan.code, sheetCode)) ?? plans.find(isPlan))?.code ?? '';
 }
 
 /** The quotes page of an order. */
@@ -35,24 +53,29 @@ export class ResultsPage {
 
   /**
    * Waits for the quotes and opens the tab that has this product: under Pension, for example, Sanchay Plus is not in
-   * the first tab but under Guaranteed. Returns the tab's name, or "" when the first one was right.
+   * the first tab but under Guaranteed. Returns the tab's name, or "" when the first one was right, and the product code.
+   * productCode '' (the plan is not in Top Selling Plans): the plan is found by its insurer and the sheet's code or name.
    */
-  async waitForQuotes(productCode: string): Promise<string> {
+  async waitForQuotes(productCode: string, insurer: Insurer, planName: string, sheetCode: string): Promise<{ tab: string; productCode: string }> {
+    const find = async () => (productCode === '' ? findShownPlan(await this.plansShown(), insurer, planName, sheetCode)
+      : (await this.hasProduct(productCode)) ? productCode : '');
     await this.page.locator(PLANS_FOUND).waitFor({ timeout: this.quoteTimeoutMs });
-    if ((await this.settles()) && (await this.hasProduct(productCode))) {
-      return '';
+    let code = (await this.settles()) ? await find() : '';
+    if (code !== '') {
+      return { tab: '', productCode: code };
     }
     for (const tab of ['Pension', 'Guaranteed', 'Participating', 'ULIP']) {
       const button = this.page.locator(`[role=button][title='${tab}']`);
       if ((await button.count()) > 0) {
         await button.click();
-        if ((await this.settles()) && (await this.hasProduct(productCode))) {
-          return tab;
+        code = (await this.settles()) ? await find() : '';
+        if (code !== '') {
+          return { tab, productCode: code };
         }
       }
     }
-    const shown = await this.plansShown();
-    throw new Error(`${NO_QUOTE}: the plan (${productCode}) is not quoted in any tab for the sheet's values (${await this.plansFound()}). `
+    const shown = await this.planNames();
+    throw new Error(`${NO_QUOTE}: the plan (${productCode || `${insurer.names[0]} ${planName}${sheetCode === '' ? '' : ` ${sheetCode}`}`}) is not quoted in any tab for the sheet's values (${await this.plansFound()}). `
       + `The last tab shows: ${shown.length === 0 ? 'no plans' : shown.join(', ')}`);
   }
 
@@ -72,7 +95,7 @@ export class ResultsPage {
   }
 
   async showsOnly(productCode: string): Promise<boolean> {
-    return (await this.plansShown()).every((plan) => plan.startsWith(productCode + ' '));
+    return (await this.plansShown()).every((plan) => plan.code === productCode);
   }
 
   orderId(): string {
@@ -90,7 +113,7 @@ export class ResultsPage {
   async openPlan(productCode: string, option: string): Promise<PlanCard> {
     const main = this.mainCard(productCode);
     if (!(await appears(main, 20_000))) {
-      const shown = await this.plansShown();
+      const shown = await this.planNames();
       throw new Error(`${NO_QUOTE}: the plan (${productCode}) is not among the quotes. Plans shown: ${shown.length === 0 ? 'none' : shown.join(', ')}`);
     }
     if (option === '' || text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
@@ -177,13 +200,18 @@ export class ResultsPage {
   }
 
   /** "P124 iProtect Smart Plus" for each card. */
-  private async plansShown(): Promise<string[]> {
-    const shown: string[] = [];
+  private async planNames(): Promise<string[]> {
+    return (await this.plansShown()).map((plan) => `${plan.code} ${plan.title}`);
+  }
+
+  private async plansShown(): Promise<ShownPlan[]> {
+    const shown: ShownPlan[] = [];
     for (const button of await this.page.locator("[id^='listItem-'][id$='-viewDetails']").all()) {
-      const id = ((await button.getAttribute('id')) ?? '').replace(/listItem-(.*)-viewDetails/, '$1');
-      const title = await button.locator("xpath=ancestor::div[contains(@class,'ResultCard-module__card--')][1]")
-        .locator("[class*='ResultCard-module__title']").first().innerText();
-      shown.push(`${id} ${text.squash(title)}`);
+      const code = ((await button.getAttribute('id')) ?? '').replace(/listItem-(.*)-viewDetails/, '$1');
+      const card = button.locator("xpath=ancestor::div[contains(@class,'ResultCard-module__card--')][1]");
+      const title = text.squash(await card.locator("[class*='ResultCard-module__title']").first().innerText());
+      const logo = (await card.locator("img[class*='ResultCard-module__image']").first().getAttribute('src')) ?? '';
+      shown.push({ code, title, insurer: /\/LIFE\/([^/]+)\//.exec(logo)?.[1] ?? '' }); // .../providers/LIFE/HDFCLI/HDFCLI.png
     }
     return shown;
   }
