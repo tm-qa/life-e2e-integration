@@ -9,6 +9,7 @@ export interface Rider {
 /**
  * What the chosen plan card shows just before its BI is opened.
  * premium: one instalment; investment plans show it rounded (₹ 1.00 L), see premiumRounding.
+ * option: '' when the plan has no options (POS Goal Suraksha).
  * policyTerm: 0 when the card does not tell it.
  */
 export interface Quote {
@@ -21,4 +22,9 @@ export interface Quote {
   policyTerm: number;
   details: string;
   riders: Rider[];
+}
+
+/** "Guaranteed Wealth Goal - Second Income"; just the plan when it has no options (option ''). */
+export function quoteName(quote: Pick<Quote, 'plan' | 'option'>): string {
+  return quote.option === '' ? quote.plan : `${quote.plan} - ${quote.option}`;
 }

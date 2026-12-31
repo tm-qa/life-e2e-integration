@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { Check, Result } from '../bi/check';
 import * as text from '../core/text';
 import { appears, PAGE_CONTENT_MS, waitUntil, wholePageLoaded } from '../core/waits';
-import type { Quote } from '../data/quote';
+import { quoteName, type Quote } from '../data/quote';
 import type { PlanCard } from './plan-card';
 
 const WHERE = 'Compare page';
@@ -40,7 +40,7 @@ export class ComparePage {
     if (quote.investment) {
       checks.push(...investmentAmounts(body, headers, quote));
     } else { // term plans show the premium under each plan's name
-      checks.push(new Check(`Premium of ${quote.plan} - ${quote.option}`, String(quote.premium), list(headers),
+      checks.push(new Check(`Premium of ${quoteName(quote)}`, String(quote.premium), list(headers),
         headers.includes(quote.premium) ? Result.PASS : Result.FAIL, WHERE));
     }
     checks.push(row(body, 'Premium Payment Term', `${quote.payTerm} years`));
@@ -196,7 +196,7 @@ async function featureName(box: Locator): Promise<string> {
  * ₹ 50.60 L") and the premium in the "Investment Amount" row ("₹ 1.10L", rounded like the card).
  */
 export function investmentAmounts(body: string, headers: number[], quote: Quote): Check[] {
-  const name = `${quote.plan} - ${quote.option}`;
+  const name = quoteName(quote);
   const checks: Check[] = [];
   const returns = /RETURNS\s*(₹\s*[0-9.,]+\s*(?:Cr|L|K)?)/i.exec(quote.details);
   if (returns) {

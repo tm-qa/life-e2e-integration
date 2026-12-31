@@ -3,13 +3,15 @@ import { notOffered } from '../core/choice';
 import * as text from '../core/text';
 import { appears, waitUntil } from '../core/waits';
 import type { Insurer } from '../data/insurer';
-import { PlanCard, SUBTITLE } from './plan-card';
+import { optionOf, PlanCard, SUBTITLE } from './plan-card';
 
 /** Start of the reason when the site gives no quote for the sheet's values: the case fails. */
 export const NO_QUOTE = 'No quote';
 
 const CARD = "//div[contains(@class,'ResultCard-module__card--')]";
 const TOP_CARD = CARD + "[not(ancestor::div[contains(@class,'ResultCard-module__card--')])]";
+/** "Selling Life Insurance is Easy!" on View Details: comes by itself after a while, over the whole page. */
+const PAYMENT_POPUP_CLOSE = ".ant-modal-content:has([class*='paymentFirst-module__knowMoreTitle']) .ant-modal-close";
 const SUPPORT_NO = "[class*='testLeadModal'] button:has-text('No')";
 /** From its start: while quotes load the heading has no number yet, and the filters beside it have some ("29 till 2055"). */
 const PLANS_FOUND = 'text=/^\\s*\\d+ .*Plans? Found/';
@@ -48,6 +50,7 @@ export class ResultsPage {
     // "Do you need support with this lead?" comes back every few seconds and covers the page: always answer No.
     // The click is sent straight to the button, because the BI popup may lie over it.
     await page.addLocatorHandler(page.locator(SUPPORT_NO), (button) => button.dispatchEvent('click'), { noWaitAfter: true });
+    await page.addLocatorHandler(page.locator(PAYMENT_POPUP_CLOSE), (close) => close.dispatchEvent('click'));
     return new ResultsPage(page, quoteTimeoutSeconds);
   }
 
@@ -116,7 +119,22 @@ export class ResultsPage {
       const shown = await this.planNames();
       throw new Error(`${NO_QUOTE}: the plan (${productCode}) is not among the quotes. Plans shown: ${shown.length === 0 ? 'none' : shown.join(', ')}`);
     }
-    if (option === '' || text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
+    // The site can load the quotes again meanwhile (after an add-on) and sort the options anew: then look again.
+    for (let attempt = 1; ; attempt++) {
+      const plan = await this.findOption(main, productCode, option);
+      if (typeof plan !== 'string') {
+        return plan;
+      }
+      if (attempt === 3) {
+        throw new Error(`${NO_QUOTE}: ${plan} (plan ${productCode})`);
+      }
+      await this.waitUntilSettled();
+    }
+  }
+
+  /** The card of this option of the plan, or why there is none at the moment. */
+  private async findOption(main: Locator, productCode: string, option: string): Promise<PlanCard | string> {
+    if (option === '' || text.same(await optionOf(main), option)) {
       return PlanCard.of(this.page, main, this, productCode);
     }
     const opened = main.locator(`xpath=.${CARD}[${SUBTITLE}[${text.xpathSame('.', option)}]]`).first();
@@ -130,11 +148,13 @@ export class ResultsPage {
       if (!(await appears(row.first(), 5_000))) {
         const offered = [...await main.locator("[class*='ResultCard-module__subtitle']").allInnerTexts(),
           ...(await rows.allInnerTexts()).map(firstLine)];
-        throw new Error(`${NO_QUOTE}: ${notOffered('PlanOption', option, offered)} (plan ${productCode})`);
+        return offered.length === 0 ? `Sheet has PlanOption '${option}', but this plan has no options` : notOffered('PlanOption', option, offered);
       }
       await showButton(row.first()).click();
     }
-    await opened.waitFor();
+    if (!(await appears(opened, 15_000))) {
+      return `PlanOption '${option}' did not open`;
+    }
     await this.waitUntilSettled();
     return PlanCard.of(this.page, opened, this, productCode);
   }
@@ -149,7 +169,7 @@ export class ResultsPage {
       return PlanCard.of(this.page, others.first(), this, '');
     }
     const main = this.mainCard(productCode);
-    if (option !== '' && !text.same(await main.locator('xpath=' + SUBTITLE).innerText(), option)) {
+    if (option !== '' && !text.same(await optionOf(main), option)) {
       return PlanCard.of(this.page, main, this, productCode);
     }
     const rows = main.locator("[id*='-options-item-']");

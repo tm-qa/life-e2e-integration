@@ -53,7 +53,9 @@ export class BiVerifier {
     }
     this.contains('Plan name', e.plan, Result.FAIL);
     // The site adds words the insurer does not print: "Life Plus : With Accidental Death Benefit" is "Life Plus".
-    this.contains('Plan option', e.option.split(':')[0].trim(), Result.WARN);
+    if (e.option !== '') { // a plan without options has none to look for
+      this.contains('Plan option', e.option.split(':')[0].trim(), Result.WARN);
+    }
     this.labelled('Age', String(e.age), e.proposerAge > 0 ? String(e.proposerAge) : '');
     this.labelled('Gender', e.gender.toLowerCase(), e.proposerAge > 0 ? 'any' : '');
     if (e.tobacco !== null) {

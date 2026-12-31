@@ -1,8 +1,8 @@
 /** Small text helpers shared by the pages and the BI checks. */
 
-/** "₹  16,502" -> 16502; fails when there are no digits. */
+/** "₹  16,502" -> 16502, "₹ 31.084" -> 31 (paise are left out, as rupees() does); fails when there are no digits. */
 export function digits(text: string): number {
-  const found = text.replace(/[^0-9]/g, '');
+  const found = text.replace(/(\d)\.\d+/g, '$1').replace(/[^0-9]/g, '');
   if (found === '') {
     throw new Error(`No number in '${text}'`);
   }

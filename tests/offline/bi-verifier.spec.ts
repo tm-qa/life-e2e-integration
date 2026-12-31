@@ -4,7 +4,7 @@ import { type Check, Result } from '../../src/bi/check';
 import { verifyDetails } from '../../src/bi/details';
 import { Added, verifyRiderPremiums } from '../../src/bi/riders';
 import { BiVerifier, type Expected } from '../../src/bi/verifier';
-import type { Quote, Rider } from '../../src/data/quote';
+import { quoteName, type Quote, type Rider } from '../../src/data/quote';
 
 /** The BI checks against the text of real BIs (test customer), without a browser. */
 const ME = 'Automation Test';
@@ -109,6 +109,17 @@ test.describe('BI checks', () => {
     expect(verifyRiderPremiums([new Added('same', 527, 20_620, 21_147), new Added('rounded', 527, 20_620, 21_148),
       new Added('wrong', 527, 20_620, 21_160), new Added('not shown', 0, 15_231, 18_314), new Added('investment', 120, 0, 0)])
       .map((c) => c.result)).toEqual(['PASS', 'WARN', 'FAIL', 'INFO', 'INFO']);
+  });
+
+  /** batman, 30 Dec 2026: rider premiums with decimals, and a plan without options. */
+  test('View Details page: ₹ 31.084 is 31 rupees', () => {
+    const box = new Map([['Premium Payment Term', '10 yrs'], ['Accidental Death Benefit II', '₹ 44.5'], ['Disability Benefit II', '₹ 31.084'],
+      ['Total Premium', '₹ 10,50,136']]);
+    const quote: Quote = { plan: 'Guaranteed Wealth Goal', option: '', investment: true, premium: 1_050_000, premiumRounding: 1000, payTerm: 10,
+      policyTerm: 0, details: '', riders: [rider('Accidental Death Benefit II', 0, 1, 44), rider('Disability Benefit II', 0, 1, 31)] };
+    expect(verifyDetails(box, quote).map((c) => c.result)).toEqual([Result.PASS, Result.PASS, Result.PASS, Result.PASS]);
+    expect(quoteName(quote)).toBe('Guaranteed Wealth Goal');
+    expect(quoteName({ ...quote, option: 'Second Income' })).toBe('Guaranteed Wealth Goal - Second Income');
   });
 
   test('View Details page', () => {

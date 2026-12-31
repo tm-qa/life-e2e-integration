@@ -11,7 +11,7 @@ import type { Settings } from '../config/settings';
 import { STATUS, Steps } from '../core/steps';
 import * as text from '../core/text';
 import { wholePageLoaded } from '../core/waits';
-import type { Quote } from '../data/quote';
+import { quoteName, type Quote } from '../data/quote';
 import { Feature, type TestCase } from '../data/testcase';
 import { ActivityPoints } from '../pages/activity-points';
 import { BiDialog } from '../pages/bi-dialog';
@@ -207,7 +207,7 @@ export class LifeJourney {
 
   /** The chosen option first, then every other option of the plan (e.g. ROP), one step and picture each. */
   private async photographDetails(dialog: BiDialog, plan: PlanCard, quote: Quote, details: DetailsPage): Promise<void> {
-    const box = await this.steps.run(`View Details page - ${quote.option}`, async () => {
+    const box = await this.steps.run(`View Details page - ${quote.option || quote.plan}`, async () => {
       await dialog.close();
       await plan.viewDetails();
       const shown = await details.waitUntilLoaded(quote.plan);
@@ -263,7 +263,7 @@ export class LifeJourney {
       await this.openQuotes(productCode);
       const mine = await quotes.openPlan(productCode, data.get('PlanOption'));
       const mineName = await mine.name();
-      const other = await quotes.otherPlan(productCode, mineName.replace(/^.* - /, ''));
+      const other = await quotes.otherPlan(productCode, mine.option);
       if (other === null) {
         await this.report('Compare_Checks', [new Check('Compare', 'two plans', `only ${mineName} is shown`, Result.INFO, 'quotes page')]);
         return false;
@@ -439,7 +439,7 @@ export class LifeJourney {
   private async readAndCheck(plan: PlanCard): Promise<Quote> {
     const { data, result } = this;
     const quote = await this.readTicked(plan);
-    result.QuotedPlan = `${quote.plan} - ${quote.option}`;
+    result.QuotedPlan = quoteName(quote);
     result.Premium = String(quote.premium);
     result.PolicyTerm = String(this.policyTerm(quote));
     result.PayTerm = String(quote.payTerm);

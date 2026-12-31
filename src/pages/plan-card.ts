@@ -2,8 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { Added } from '../bi/riders';
 import { notOffered } from '../core/choice';
 import * as text from '../core/text';
-import { appears, isTimeout, waitUntil } from '../core/waits';
-import type { Quote, Rider } from '../data/quote';
+import { appears, isTimeout, PAGE_CONTENT_MS, waitUntil } from '../core/waits';
+import { quoteName, type Quote, type Rider } from '../data/quote';
 import type { Addon } from '../data/testcase';
 import type { ResultsPage } from './results';
 import { log } from '../core/log';
@@ -12,6 +12,13 @@ export const TITLE = "./div[1]//p[contains(@class,'ResultCard-module__title')]";
 export const SUBTITLE = "./div[1]//p[contains(@class,'ResultCard-module__subtitle')]";
 const TERMS = /(\d+) yrs ?\/ ?(\d+) yrs/;
 const INSTALMENT = /₹ ?([0-9.,]+) ?(Cr|L|K|) ?(Yearly|Half|Quarterly|Monthly|Single|One)/;
+
+/** The option a card shows under the plan's name; '' for a plan without options (POS Goal Suraksha). */
+export async function optionOf(card: Locator): Promise<string> {
+  await card.locator('xpath=' + TITLE).first().waitFor(); // the name and the option come together
+  const subtitle = card.locator('xpath=' + SUBTITLE);
+  return (await subtitle.count()) === 0 ? '' : text.squash(await subtitle.first().innerText());
+}
 
 /** One plan on the quotes page: its add-ons, premium and terms, and its Benefit Illustration button. */
 export class PlanCard {
@@ -24,11 +31,11 @@ export class PlanCard {
     private readonly page: Page,
     private readonly results: ResultsPage,
     private readonly productCode: string,
-    private readonly option: string,
+    readonly option: string,
   ) {}
 
   static async of(page: Page, card: Locator, results: ResultsPage, productCode: string): Promise<PlanCard> {
-    const option = text.squash(await card.locator('xpath=' + SUBTITLE).first().innerText());
+    const option = await optionOf(card);
     const plan = new PlanCard(page, results, productCode, option);
     await plan.use(card);
     return plan;
@@ -131,8 +138,7 @@ export class PlanCard {
   }
 
   private async isFoldedAway(): Promise<boolean> {
-    const subtitle = this.card.locator('xpath=' + SUBTITLE);
-    return (await subtitle.count()) === 0 || !text.same(await subtitle.first().innerText(), this.option);
+    return (await this.card.locator('xpath=' + TITLE).count()) === 0 || (await optionOf(this.card)) !== this.option;
   }
 
   /** Opens "View N available addons"; false when the plan has none. */
@@ -171,7 +177,7 @@ export class PlanCard {
 
   /** "iProtect Smart Plus - Life". */
   async name(): Promise<string> {
-    return `${text.squash(await this.card.locator('xpath=' + TITLE).first().innerText())} - ${this.option}`;
+    return quoteName({ plan: text.squash(await this.card.locator('xpath=' + TITLE).first().innerText()), option: this.option });
   }
 
   /** Leaves the quotes page: use it as the last step. */
@@ -217,7 +223,12 @@ export class PlanCard {
         + '. Write it in the Addons cell, e.g. name : Return of Premium=No : 100000');
     }
     await get.click();
-    await get.waitFor({ state: 'hidden' });
+    // The button turns until the site has the add-on's premium: on a test server that can take far longer than 15 s.
+    try {
+      await get.waitFor({ state: 'hidden', timeout: PAGE_CONTENT_MS });
+    } catch (e) {
+      throw isTimeout(e) ? new Error(`'Get Add-On' of '${addon.name}' kept loading for ${PAGE_CONTENT_MS / 1000}s: the site gave no premium for it`) : e;
+    }
   }
 
   /** "20 CI Package", or "Return of Premium=No" when the popup asks several questions; buttons, radios and lists. */
@@ -253,7 +264,7 @@ export class PlanCard {
     // Investment plans may show the income term here instead.
     const policyTerm = details.includes('Policy Term') ? Number(terms[2]) : 0;
     const plan = text.squash(await this.card.locator('xpath=' + TITLE).innerText());
-    const option = text.squash(await this.card.locator('xpath=' + SUBTITLE).innerText());
+    const option = await optionOf(this.card);
     const riders = await this.riders();
     if (!(await this.isInvestment())) {
       return { plan, option, investment: false, premium: await this.premium(), premiumRounding: 1, payTerm: Number(terms[1]),
