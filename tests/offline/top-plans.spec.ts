@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { Insurer } from '../../src/data/insurer';
-import { findShownPlan } from '../../src/pages/results';
+import { findShownPlan, tabsFor } from '../../src/pages/results';
 import { findTopPlan } from '../../src/pages/top-plans';
 
 const LIST = JSON.stringify({ data: [{ name: 'HDFC Life Sanchay Plus', productName: 'Sanchay Plus', productId: 'P95', insurerCode: 'HDFCLI' }] });
@@ -40,4 +40,10 @@ test.describe('Finding the plan', () => {
     expect(findShownPlan(shown, Insurer.BAJAJLI, 'Another name', 'P1')).toBe(''); // another insurer's code
     expect(findShownPlan(shown, Insurer.TATAAIALI, 'Guaranteed Wealth Goal')).toBe('');
   });
+});
+
+test('Quotes page tabs: only Guaranteed for a guaranteed category, else all', () => {
+  expect(tabsFor('Guaranteed Returns')).toEqual(['Guaranteed']);
+  expect(tabsFor('guaranteed returns')).toEqual(['Guaranteed']);
+  expect(tabsFor('Investment and Tax Planning')).toEqual(['Pension', 'Guaranteed', 'Participating', 'ULIP']);
 });

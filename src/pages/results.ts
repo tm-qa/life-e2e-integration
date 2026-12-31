@@ -38,6 +38,11 @@ export function findShownPlan(shown: ShownPlan[], insurer: Insurer, planName: st
   return (plans.find((plan) => sheetCode !== '' && text.same(plan.code, sheetCode)) ?? plans.find(isPlan))?.code ?? '';
 }
 
+/** The quotes page's tabs to look in for the plan, in order: only Guaranteed when the sheet's Category is guaranteed. */
+export function tabsFor(category: string): string[] {
+  return /guaranteed/i.test(category) ? ['Guaranteed'] : ['Pension', 'Guaranteed', 'Participating', 'ULIP'];
+}
+
 /** The quotes page of an order. */
 export class ResultsPage {
   private readonly quoteTimeoutMs: number;
@@ -59,7 +64,7 @@ export class ResultsPage {
    * the first tab but under Guaranteed. Returns the tab's name, or "" when the first one was right, and the product code.
    * productCode '' (the plan is not in Top Selling Plans): the plan is found by its insurer and the sheet's code or name.
    */
-  async waitForQuotes(productCode: string, insurer: Insurer, planName: string, sheetCode: string): Promise<{ tab: string; productCode: string }> {
+  async waitForQuotes(productCode: string, insurer: Insurer, planName: string, sheetCode: string, category: string): Promise<{ tab: string; productCode: string }> {
     const find = async () => (productCode === '' ? findShownPlan(await this.plansShown(), insurer, planName, sheetCode)
       : (await this.hasProduct(productCode)) ? productCode : '');
     await this.page.locator(PLANS_FOUND).waitFor({ timeout: this.quoteTimeoutMs });
@@ -67,7 +72,8 @@ export class ResultsPage {
     if (code !== '') {
       return { tab: '', productCode: code };
     }
-    for (const tab of ['Pension', 'Guaranteed', 'Participating', 'ULIP']) {
+    const tabs = tabsFor(category);
+    for (const tab of tabs) {
       const button = this.page.locator(`[role=button][title='${tab}']`);
       if ((await button.count()) > 0) {
         await button.click();
@@ -78,7 +84,7 @@ export class ResultsPage {
       }
     }
     const shown = await this.planNames();
-    throw new Error(`${NO_QUOTE}: the plan (${productCode || `${insurer.names[0]} ${planName}${sheetCode === '' ? '' : ` ${sheetCode}`}`}) is not quoted in any tab for the sheet's values (${await this.plansFound()}). `
+    throw new Error(`${NO_QUOTE}: the plan (${productCode || `${insurer.names[0]} ${planName}${sheetCode === '' ? '' : ` ${sheetCode}`}`}) is not quoted in ${tabs.length === 1 ? `the ${tabs[0]} tab` : 'any tab'} for the sheet's values (${await this.plansFound()}). `
       + `The last tab shows: ${shown.length === 0 ? 'no plans' : shown.join(', ')}`);
   }
 

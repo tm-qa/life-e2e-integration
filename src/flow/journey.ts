@@ -101,7 +101,8 @@ export class LifeJourney {
     await allure.link(result.Result_URL, 'Quotes page'); // and at the top of the case in the Allure report
     await steps.run('Quotes', async () => {
       result.OrderId = quotes.orderId();
-      const found = await quotes.waitForQuotes(productCode, data.insurer(), data.required('PlanName'), data.get('ProductCode'));
+      const found = await quotes.waitForQuotes(productCode, data.insurer(), data.required('PlanName'), data.get('ProductCode'),
+        data.get('Category'));
       const tab = found.tab;
       productCode = found.productCode;
       result.ProductCode = productCode;
