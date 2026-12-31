@@ -185,7 +185,7 @@ export class PlanCard {
     await this.card.locator(`//button[normalize-space(.)='View Details']${this.own}`).first().click();
   }
 
-  /** Most add-ons ask for a package and cover amount in a popup; some are applied straight away. */
+  /** Most add-ons ask for a package and cover amount in a popup; some are applied straight away, whatever the sheet gives. */
   private async fillAddonPopup(item: Locator, addon: Addon): Promise<void> {
     const popup = this.page.locator(".ant-modal-content:has(button:has-text('Get Add-On'))").locator('visible=true').first();
     const get = popup.locator("button:has-text('Get Add-On')");
@@ -204,9 +204,16 @@ export class PlanCard {
       if (!wantsPopup) {
         return;
       }
-      await item.locator('article').click(); // the cover amount next to the name opens the same popup
-      if (!(await appears(get, 5_000))) {
-        throw new Error(`Add-on '${addon.name}' has no option or cover amount to choose`);
+      const cover = item.locator('article'); // the cover amount next to the name opens the same popup
+      const hasCover = (await cover.count()) > 0;
+      if (hasCover) {
+        await cover.click();
+      }
+      if (!hasCover || !(await appears(get, 5_000))) {
+        // Selected straight away, without a popup: go on. tick() still checks that the add-on really is selected.
+        const unused = [addon.option, addon.cover].filter((v) => v !== '').join(' : ');
+        log(`INFO  Add-on '${addon.name}' has no popup on the site: '${unused}' from the sheet not used`);
+        return;
       }
     }
     // What the sheet does not say (option, cover amount) keeps the site's own choice.

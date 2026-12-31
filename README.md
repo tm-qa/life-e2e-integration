@@ -151,6 +151,8 @@ The journey is the same for every insurer; only the riders differ. They are set 
   Several add-ons: one per line in the same cell (Alt+Enter), or with `|` between them.
 - Only the name: the option and amount the site has chosen by default are kept. If the site has chosen none and asks for one,
   the case fails and shows the popup's text.
+- An add-on that the site selects straight away, without a popup: the run goes on. An option or amount given for it in the
+  sheet is not used, and an INFO line in the console says so.
 - After "Get Add-On" the run waits up to 120 s for the site to close the popup.
 - Empty (or `None`): no riders. The riders seen on the site are in the Products tab, ready to copy.
 - Option is the choice in the rider popup: `Comprehensive`, or `Question=Answer; Question=Answer` when it asks several things.
